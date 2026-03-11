@@ -3,7 +3,7 @@
 const { Router } = require('express');
 const authController = require('../controllers/auth.controller');
 const { authenticateToken } = require('../middlewares/auth.middleware');
-const { validateRegister, validateLogin, validateRefresh } = require('../validators/auth.validator');
+const { validateRegister, validateLogin, validateRefresh, validateForgotPassword, validateResetPassword } = require('../validators/auth.validator');
 
 const router = Router();
 
@@ -21,5 +21,11 @@ router.post('/logout', authenticateToken, authController.logout);
 
 // GET  /auth/me  — returns current user info from token
 router.get('/me', authenticateToken, authController.me);
+
+// POST /auth/forgot-password
+router.post('/forgot-password', validateForgotPassword, authController.forgotPassword);
+
+// POST /auth/reset-password
+router.post('/reset-password', validateResetPassword, authController.resetPassword);
 
 module.exports = router;

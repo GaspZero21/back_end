@@ -8,6 +8,7 @@ const cors = require('cors');
 const morgan = require('morgan');
 
 const authRoutes = require('./routes/auth.routes');
+const userRoutes = require('./routes/user.routes');
 const { notFound, errorHandler } = require('./middlewares/error.middleware');
 
 const app = express();
@@ -30,6 +31,7 @@ app.get('/health', (_req, res) => {
 
 // ─── Routes ────────────────────────────────────────────────
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/users', userRoutes);
 
 // ─── Error Handling ────────────────────────────────────────
 app.use(notFound);

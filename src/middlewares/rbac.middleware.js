@@ -3,7 +3,7 @@
 /**
  * authorizeRoles(...roles)
  * Must be used AFTER authenticateToken.
- * Grants access only if req.user.role is in the allowed roles list.
+ * Grants access only if req.user.roles contains at least one of the allowed roles.
  *
  * Usage:
  *   router.get('/admin', authenticateToken, authorizeRoles('ADMIN'), handler)
@@ -15,7 +15,8 @@ const authorizeRoles = (...roles) => {
       return res.status(401).json({ success: false, message: 'Unauthenticated' });
     }
 
-    if (!roles.includes(req.user.role)) {
+    const userRoles = req.user.roles || [];
+    if (!roles.some((r) => userRoles.includes(r))) {
       return res.status(403).json({
         success: false,
         message: `Access denied. Required roles: ${roles.join(', ')}`,

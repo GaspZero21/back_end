@@ -3,7 +3,7 @@
 require('dotenv').config();
 
 const app = require('./app');
-const { sequelize } = require('./models');
+const { sequelize, seedRoles } = require('./models');
 
 const PORT = parseInt(process.env.PORT, 10) || 5000;
 
@@ -15,6 +15,9 @@ const start = async () => {
     // Sync models without dropping existing data
     await sequelize.sync({ alter: process.env.NODE_ENV === 'development' });
     console.log('[DB] Models synced');
+
+    await seedRoles();
+    console.log('[DB] Roles seeded');
 
     app.listen(PORT, () => {
       console.log(`[Server] GaspZero API running on http://localhost:${PORT}`);

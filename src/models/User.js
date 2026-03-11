@@ -3,8 +3,6 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
 
-const ROLES = ['USER', 'DONATOR', 'BENEFICIARY', 'FOOD_SAVER', 'ADMIN', 'COLLECTIVITE'];
-
 const User = sequelize.define(
   'User',
   {
@@ -43,10 +41,16 @@ const User = sequelize.define(
         is: /^\+?[1-9]\d{6,14}$/,
       },
     },
-    role: {
-      type: DataTypes.ENUM(...ROLES),
-      allowNull: false,
-      defaultValue: 'USER',
+    avatar: {
+      type: DataTypes.STRING(500),
+      allowNull: true,
+      validate: {
+        isUrl: true,
+      },
+    },
+    bio: {
+      type: DataTypes.TEXT,
+      allowNull: true,
     },
     reputationScore: {
       type: DataTypes.INTEGER,
@@ -70,7 +74,5 @@ const User = sequelize.define(
     },
   }
 );
-
-User.ROLES = ROLES;
 
 module.exports = User;

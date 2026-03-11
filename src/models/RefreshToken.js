@@ -13,7 +13,7 @@ const RefreshToken = sequelize.define(
       allowNull: false,
     },
     token: {
-      type: DataTypes.TEXT,
+      type: DataTypes.STRING(512),
       allowNull: false,
       unique: true,
     },

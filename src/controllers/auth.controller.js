@@ -78,4 +78,27 @@ const me = (req, res) => {
   });
 };
 
-module.exports = { register, login, refresh, logout, me };
+const forgotPassword = async (req, res, next) => {
+  try {
+    await authService.forgotPassword(req.body.email);
+    // Always return 200 regardless — prevents email enumeration
+    return res.status(200).json({
+      success: true,
+      message: 'If that email is registered, a reset link has been sent.',
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const resetPassword = async (req, res, next) => {
+  try {
+    const { token, password } = req.body;
+    await authService.resetPassword(token, password);
+    return res.status(200).json({ success: true, message: 'Password reset successfully. Please log in again.' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { register, login, refresh, logout, me, forgotPassword, resetPassword };
