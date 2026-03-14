@@ -12,7 +12,7 @@ const ROLES_INCLUDE = { model: Role, as: 'roles', attributes: ['name'], through:
 
 function buildPayload(user) {
   const roles = (user.roles || []).map((r) => r.name);
-  return { sub: user.id, email: user.email, roles };
+  return { sub: user.id, email: user.email, roles, isActive: user.isActive, isBanned: user.isBanned };
 }
 
 function sanitizeUser(user) {
@@ -23,6 +23,8 @@ function sanitizeUser(user) {
     phoneNumber: user.phoneNumber ?? null,
     roles: (user.roles || []).map((r) => r.name),
     reputationScore: user.reputationScore,
+    isActive: user.isActive,
+    isBanned: user.isBanned,
     createdAt: user.createdAt,
   };
 }
@@ -54,6 +56,9 @@ async function login({ email, password }) {
 
   const valid = await bcrypt.compare(password, user.password);
   if (!valid) throw Object.assign(new Error('Invalid email or password'), { status: 401 });
+
+  if (user.isBanned) throw Object.assign(new Error('Your account has been banned'), { status: 403 });
+  if (!user.isActive) throw Object.assign(new Error('Your account is inactive'), { status: 403 });
 
   const payload = buildPayload(user);
   const accessToken = tokenService.signAccessToken(payload);

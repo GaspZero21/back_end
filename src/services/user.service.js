@@ -22,7 +22,7 @@ async function getUserProfile(userId) {
   return user;
 }
 
-async function updateProfile(userId, { name, avatar, bio }) {
+async function updateProfile(userId, { name, avatar, bio, city, phoneNumber }) {
   const user = await User.findByPk(userId);
   if (!user) throw Object.assign(new Error('User not found'), { status: 404 });
 
@@ -30,6 +30,8 @@ async function updateProfile(userId, { name, avatar, bio }) {
   if (name !== undefined) updates.name = name;
   if (avatar !== undefined) updates.avatar = avatar;
   if (bio !== undefined) updates.bio = bio;
+  if (city !== undefined) updates.city = city;
+  if (phoneNumber !== undefined) updates.phoneNumber = phoneNumber;
 
   await user.update(updates);
 

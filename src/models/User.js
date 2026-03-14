@@ -52,6 +52,10 @@ const User = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
+    city: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+    },
     reputationScore: {
       type: DataTypes.INTEGER,
       allowNull: false,
@@ -59,6 +63,16 @@ const User = sequelize.define(
       validate: {
         min: 0,
       },
+    },
+    isActive: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+    },
+    isBanned: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
   },
   {
