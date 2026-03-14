@@ -11,14 +11,40 @@ const getMe = async (req, res, next) => {
   }
 };
 
+const getPublicProfile = async(req, res,next)=>{
+  try{
+
+    const user = await userService.getPublicProfile(req.params.id);
+    return res.status(200).json({success:true, data:{user}}  );
+
+  }catch(err){
+    next(err); }
+
+
+};
+
 const updateProfile = async (req, res, next) => {
   try {
-    const { name, avatar, bio } = req.body;
-    const user = await userService.updateProfile(req.user.sub, { name, avatar, bio });
+    const { name, avatar, bio,city,userType } = req.body;
+    const user = await userService.updateProfile(req.user.sub, { name, avatar, bio,city,userType });
     return res.status(200).json({ success: true, message: 'Profile updated', data: { user } });
   } catch (err) {
     next(err);
   }
+};
+
+const updateAvatar = async (req,res,next) =>{
+ try{
+   if (!req.file) {
+  return res.status(400).json({success:false,message:'no file uploaded'});
+ }
+     const avatarUrl =`/uploads/avatars/${req.file.filename}`;
+     const result= await userService.updateAvatar(req.user.sub, avatarUrl)
+ return res.status(200).json({success:true, message:'avatar updated',data:result});
+ }catch(err){
+    next(err);
+ }
+
 };
 
 const updatePreferences = async (req, res, next) => {
@@ -44,4 +70,4 @@ const getReputation = async (req, res, next) => {
   }
 };
 
-module.exports = { getMe, updateProfile, updatePreferences, getReputation };
+module.exports = { getMe, updateProfile, updateAvatar, getPublicProfile, updatePreferences, getReputation };

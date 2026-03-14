@@ -17,12 +17,19 @@ const PREFERENCES_INCLUDE = {
 };
 
 async function getUserProfile(userId) {
-  const user = await User.findByPk(userId, { include: [ROLES_INCLUDE, PREFERENCES_INCLUDE] });
+  const user = await User.findByPk(userId, {
+    attributes: { exclude: ['isVerified', 'isActive', 'isBanned'] }, include: [ROLES_INCLUDE, PREFERENCES_INCLUDE] });
   if (!user) throw Object.assign(new Error('User not found'), { status: 404 });
   return user;
 }
+async function getPublicProfile(userId){
+  const user = await User.findByPk(userId, {attributes:['id', 'name', 'avatar', 'bio',
+      'city', 'userType', 'reputationScore','isFoodSaver', 'createdAt',], include:[ROLES_INCLUDE],})
+      if(!user) throw Object.assign(new Error('User not found'),{status:404});
+     return user;
+}
 
-async function updateProfile(userId, { name, avatar, bio }) {
+async function updateProfile(userId, { name, avatar, bio,city,userType }) {
   const user = await User.findByPk(userId);
   if (!user) throw Object.assign(new Error('User not found'), { status: 404 });
 
@@ -30,10 +37,19 @@ async function updateProfile(userId, { name, avatar, bio }) {
   if (name !== undefined) updates.name = name;
   if (avatar !== undefined) updates.avatar = avatar;
   if (bio !== undefined) updates.bio = bio;
+  if (city !== undefined) updates.city = city;
+  if (userType !== undefined) updates.userType = userType;
 
   await user.update(updates);
 
   return User.findByPk(userId, { include: [ROLES_INCLUDE, PREFERENCES_INCLUDE] });
+}
+async function updateAvatar(userId, avatarUrl){
+ const user = await User.findByPk(userId);
+ if (!user) throw Object.assign(new Error('User not found'),{status:404}); 
+await user.update({avatar:avatarUrl});
+return { avatar: avatarUrl };
+
 }
 
 async function upsertPreferences(userId, { preferred_categories, notification_radius_km, urgent_only }) {
@@ -62,4 +78,4 @@ async function getUserReputation(userId) {
   };
 }
 
-module.exports = { getUserProfile, updateProfile, upsertPreferences, getUserReputation };
+module.exports = { getUserProfile,getPublicProfile, updateProfile, updateAvatar, upsertPreferences, getUserReputation };
