@@ -2,8 +2,12 @@
 
 const swaggerJsdoc = require('swagger-jsdoc');
 
-const servers = process.env.PUBLIC_URL
-  ? [{ url: process.env.PUBLIC_URL, description: 'Production server' }]
+const productionUrl = process.env.RAILWAY_PUBLIC_DOMAIN
+  ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`
+  : process.env.PUBLIC_URL || null;
+
+const servers = productionUrl
+  ? [{ url: productionUrl, description: 'Production server' }]
   : [{ url: 'http://localhost:5000', description: 'Development server' }];
 
 const options = {
