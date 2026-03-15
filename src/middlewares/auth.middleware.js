@@ -17,7 +17,15 @@ const authenticateToken = (req, res, next) => {
       issuer: 'gaspzero',
       audience: 'gaspzero-client',
     });
-    req.user = decoded; // { sub, email, role, iat, exp }
+
+    if (decoded.isBanned) {
+      return res.status(403).json({ success: false, message: 'Your account has been banned' });
+    }
+    if (!decoded.isActive) {
+      return res.status(403).json({ success: false, message: 'Your account is inactive' });
+    }
+
+    req.user = decoded;
     next();
   } catch (err) {
     if (err.name === 'TokenExpiredError') {

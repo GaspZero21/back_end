@@ -20,18 +20,26 @@ const updateProfileRules = [
     .optional()
     .trim()
     .isLength({ min: 2, max: 100 }).withMessage('Name must be between 2 and 100 characters'),
+
   body('bio')
     .optional({ nullable: true })
     .trim()
     .isLength({ max: 500 }).withMessage('Bio cannot exceed 500 characters'),
+
   body('city')
-    .optional({nullable:true})
+    .optional({ nullable: true })
     .trim()
-    .isLength({max:100}).withMessage('City cannot exceed 100 characters'),
+    .isLength({ max: 100 }).withMessage('City cannot exceed 100 characters'),
+
   body('userType')
-    .optional({nullable:true})
-    .isIn(['donor','beneficiary','donor_beneficiary'])
-    .withMessage('User type must be donor, beneficiary or donor_beneficiary')  
+    .optional({ nullable: true })
+    .isIn(['donor', 'beneficiary', 'donor_beneficiary'])
+    .withMessage('User type must be donor, beneficiary or donor_beneficiary'),
+
+  body('phoneNumber')
+    .optional({ nullable: true })
+    .trim()
+    .matches(/^\+?[1-9]\d{6,14}$/).withMessage('Must be a valid international phone number (e.g. +33612345678)'),
 ];
 
 const updatePreferencesRules = [

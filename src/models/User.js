@@ -49,6 +49,10 @@ const User = sequelize.define(
       type: DataTypes.TEXT,
       allowNull: true,
     },
+    city: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+    },
     reputationScore: {
       type: DataTypes.INTEGER,
       allowNull: false,
@@ -57,32 +61,29 @@ const User = sequelize.define(
         min: 0,
       },
     },
-
-    city:{
-      type:DataTypes.STRING(100),
-      allowNull:true,
+    userType: {
+      type: DataTypes.ENUM('donor','beneficiary','donor_beneficiary'),
+      allowNull: true,
+      defaultValue: null,
     },
-    userType:{
-      type:DataTypes.ENUM('donor','beneficiary','donor_beneficiary'),
-      allowNull:true,
-      defaultValue:null,
+    isFoodSaver: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
     },
-    isFoodSaver:{
-      type:DataTypes.BOOLEAN,
-      defaultValue:false,
-    },
-    isVerified:{
-      type:DataTypes.BOOLEAN,
-      defaultValue:false,
+    isVerified: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
     },
     isActive: {
       type: DataTypes.BOOLEAN,
+      allowNull: false,
       defaultValue: true,
     },
-   isBanned: {
-     type: DataTypes.BOOLEAN,
-     defaultValue: false,
-   },
+    isBanned: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
   },
   {
     tableName: 'users',
