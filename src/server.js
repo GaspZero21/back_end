@@ -13,7 +13,7 @@ const start = async () => {
     console.log('[DB] MySQL connection established');
 
     // Sync models without dropping existing data
-    await sequelize.sync({ alter: true });
+    await sequelize.sync({ alter: process.env.NODE_ENV === 'development' });
     console.log('[DB] Models synced');
 
     await seedRoles();
