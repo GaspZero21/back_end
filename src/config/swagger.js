@@ -2,6 +2,10 @@
 
 const swaggerJsdoc = require('swagger-jsdoc');
 
+const servers = process.env.PUBLIC_URL
+  ? [{ url: process.env.PUBLIC_URL, description: 'Production server' }]
+  : [{ url: 'http://localhost:5000', description: 'Development server' }];
+
 const options = {
   definition: {
     openapi: '3.0.0',
@@ -10,9 +14,7 @@ const options = {
       version: '1.0.0',
       description: 'REST API for the GaspZero food waste reduction platform',
     },
-    servers: [
-      { url: 'http://localhost:5000', description: 'Development server' },
-    ],
+    servers,
     components: {
       securitySchemes: {
         bearerAuth: {
