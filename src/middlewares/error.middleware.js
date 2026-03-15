@@ -28,6 +28,10 @@ const errorHandler = (err, req, res, _next) => {
   const status = err.status || err.statusCode || 500;
   const message = status < 500 ? err.message : 'Internal server error';
 
+  if (status >= 500) {
+    console.error('[ERROR]', err.message, err.stack);
+  }
+
   res.status(status).json({
     success: false,
     message,
