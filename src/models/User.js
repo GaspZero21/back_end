@@ -44,9 +44,6 @@ const User = sequelize.define(
     avatar: {
       type: DataTypes.STRING(500),
       allowNull: true,
-      validate: {
-        isUrl: true,
-      },
     },
     bio: {
       type: DataTypes.TEXT,
@@ -63,6 +60,19 @@ const User = sequelize.define(
       validate: {
         min: 0,
       },
+    },
+    userType: {
+      type: DataTypes.ENUM('donor','beneficiary','donor_beneficiary'),
+      allowNull: true,
+      defaultValue: null,
+    },
+    isFoodSaver: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+    },
+    isVerified: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
     },
     isActive: {
       type: DataTypes.BOOLEAN,

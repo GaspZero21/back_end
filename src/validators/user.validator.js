@@ -21,11 +21,6 @@ const updateProfileRules = [
     .trim()
     .isLength({ min: 2, max: 100 }).withMessage('Name must be between 2 and 100 characters'),
 
-  body('avatar')
-    .optional({ nullable: true })
-    .trim()
-    .isURL().withMessage('Avatar must be a valid URL'),
-
   body('bio')
     .optional({ nullable: true })
     .trim()
@@ -35,6 +30,11 @@ const updateProfileRules = [
     .optional({ nullable: true })
     .trim()
     .isLength({ max: 100 }).withMessage('City cannot exceed 100 characters'),
+
+  body('userType')
+    .optional({ nullable: true })
+    .isIn(['donor', 'beneficiary', 'donor_beneficiary'])
+    .withMessage('User type must be donor, beneficiary or donor_beneficiary'),
 
   body('phoneNumber')
     .optional({ nullable: true })

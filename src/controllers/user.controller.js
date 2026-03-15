@@ -12,11 +12,33 @@ const getMe = async (req, res, next) => {
   }
 };
 
+const getPublicProfile = async (req, res, next) => {
+  try {
+    const user = await userService.getPublicProfile(req.params.id);
+    return res.status(200).json({ success: true, data: { user } });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const updateProfile = async (req, res, next) => {
   try {
-    const { name, avatar, bio, city, phoneNumber } = req.body;
-    const user = await userService.updateProfile(req.user.sub, { name, avatar, bio, city, phoneNumber });
+    const { name, avatar, bio, city, userType, phoneNumber } = req.body;
+    const user = await userService.updateProfile(req.user.sub, { name, avatar, bio, city, userType, phoneNumber });
     return res.status(200).json({ success: true, message: 'Profile updated', data: { user } });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const updateAvatar = async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'no file uploaded' });
+    }
+    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    const result = await userService.updateAvatar(req.user.sub, avatarUrl);
+    return res.status(200).json({ success: true, message: 'avatar updated', data: result });
   } catch (err) {
     next(err);
   }
@@ -45,7 +67,6 @@ const getReputation = async (req, res, next) => {
   }
 };
 
-// Add DONATOR or BENEFICIARY role to self
 const addRole = async (req, res, next) => {
   try {
     const user = await roleService.addUserRole(req.user.sub, req.body.role);
@@ -59,7 +80,6 @@ const addRole = async (req, res, next) => {
   }
 };
 
-// Remove DONATOR or BENEFICIARY role from self
 const removeRole = async (req, res, next) => {
   try {
     const user = await roleService.removeUserRole(req.user.sub, req.body.role);
@@ -73,4 +93,4 @@ const removeRole = async (req, res, next) => {
   }
 };
 
-module.exports = { getMe, updateProfile, updatePreferences, getReputation, addRole, removeRole };
+module.exports = { getMe, getPublicProfile, updateProfile, updateAvatar, updatePreferences, getReputation, addRole, removeRole };
