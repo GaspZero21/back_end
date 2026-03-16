@@ -1,39 +1,22 @@
-'use strict';
+"use strict";
 
-const nodemailer = require('nodemailer');
-
-function createTransport() {
-  if (process.env.MAIL_HOST) {
-    return nodemailer.createTransport({
-      host: process.env.MAIL_HOST,
-      port: parseInt(process.env.MAIL_PORT, 10) || 587,
-      secure: process.env.MAIL_SECURE === 'true',
-      auth: {
-        user: process.env.MAIL_USER,
-        pass: process.env.MAIL_PASS,
-      },
-      family: 4,
-    });
-  }
-  return null;
-}
+const { Resend } = require("resend");
 
 async function sendPasswordReset(toEmail, userName, resetUrl) {
-  const transport = createTransport();
-
-  // Development fallback — log to console when no SMTP is configured
-  if (!transport) {
-    console.log('\n─── [DEV] Password Reset Email ─────────────────────');
+  if (!process.env.RESEND_API_KEY) {
+    console.log("\n─── [DEV] Password Reset Email ─────────────────────");
     console.log(`  To:   ${toEmail}`);
     console.log(`  Link: ${resetUrl}`);
-    console.log('────────────────────────────────────────────────────\n');
+    console.log("────────────────────────────────────────────────────\n");
     return;
   }
 
-  await transport.sendMail({
-    from: process.env.MAIL_FROM || '"GaspZero" <no-reply@gaspzero.com>',
+  const resend = new Resend(process.env.RESEND_API_KEY);
+
+  await resend.emails.send({
+    from: process.env.MAIL_FROM || "GaspZero <onboarding@resend.dev>",
     to: toEmail,
-    subject: 'Reset your GaspZero password',
+    subject: "Reset your GaspZero password",
     text: `Hi ${userName},\n\nYou requested a password reset. Click the link below (valid for 1 hour):\n\n${resetUrl}\n\nIf you did not request this, ignore this email.`,
     html: `
       <p>Hi <strong>${userName}</strong>,</p>
