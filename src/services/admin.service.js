@@ -1,6 +1,7 @@
 'use strict';
 
 const bcrypt = require('bcryptjs');
+const { Op, literal } = require('sequelize');
 const { User, Role, UserPreference } = require('../models');
 const tokenService = require('./token.service');
 
@@ -17,6 +18,13 @@ const ROLES_INCLUDE = {
 async function listUsers({ page = 1, limit = 20 } = {}) {
   const offset = (page - 1) * limit;
   const { rows: users, count: total } = await User.findAndCountAll({
+    where: {
+      id: {
+        [Op.notIn]: literal(
+          `(SELECT ur.userId FROM user_roles ur INNER JOIN roles r ON ur.roleId = r.id WHERE r.name = 'ADMIN')`
+        ),
+      },
+    },
     include: [ROLES_INCLUDE],
     order: [['createdAt', 'DESC']],
     limit,
