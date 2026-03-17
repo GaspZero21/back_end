@@ -13,7 +13,7 @@ async function sendPasswordReset(toEmail, userName, resetUrl) {
 
   const resend = new Resend(process.env.RESEND_API_KEY);
 
-  await resend.emails.send({
+  const { data, error } = await resend.emails.send({
     from: process.env.MAIL_FROM || "GaspZero <onboarding@resend.dev>",
     to: toEmail,
     subject: "Reset your GaspZero password",
@@ -30,6 +30,13 @@ async function sendPasswordReset(toEmail, userName, resetUrl) {
       <p style="color:#888;font-size:12px">If you did not request this, you can safely ignore this email.</p>
     `,
   });
+
+  if (error) {
+    console.error('[Resend] Failed to send email:', JSON.stringify(error));
+    throw Object.assign(new Error(`Email delivery failed: ${error.message}`), { status: 502 });
+  }
+
+  console.log('[Resend] Email sent, id:', data?.id);
 }
 
 module.exports = { sendPasswordReset };
