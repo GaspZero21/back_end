@@ -22,7 +22,8 @@ const start = async () => {
     app.listen(PORT, () => {
       console.log(`[Server] GaspZero API running on http://localhost:${PORT}`);
       console.log(`[Server] Environment: ${process.env.NODE_ENV}`);
-      console.log(`[ENV] RESEND_API_KEY: ${process.env.RESEND_API_KEY ? 'SET ✓' : 'MISSING ✗'}`);
+      const brevoKey = process.env.BREVO_API_KEY || '';
+      console.log(`[ENV] BREVO_API_KEY: ${brevoKey ? `SET ✓ (starts with: ${brevoKey.slice(0, 10)}...)` : 'MISSING ✗'}`);
     });
   } catch (err) {
     console.error('[Server] Failed to start:', err.message);
