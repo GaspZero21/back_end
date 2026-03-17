@@ -1,7 +1,5 @@
 "use strict";
 
-const nodemailer = require("nodemailer");
-
 function buildHtml(userName, resetUrl) {
   return `
     <p>Hi <strong>${userName}</strong>,</p>
@@ -17,8 +15,8 @@ function buildHtml(userName, resetUrl) {
 }
 
 async function sendPasswordReset(toEmail, userName, resetUrl) {
-  // ─── DEV fallback (no SMTP configured) ──────────────────
-  if (!process.env.MAIL_USER || !process.env.MAIL_PASS) {
+  // ─── DEV fallback ────────────────────────────────────────
+  if (!process.env.BREVO_API_KEY) {
     console.log("\n─── [DEV] Password Reset Email ─────────────────────");
     console.log(`  To:   ${toEmail}`);
     console.log(`  Link: ${resetUrl}`);
@@ -26,26 +24,33 @@ async function sendPasswordReset(toEmail, userName, resetUrl) {
     return;
   }
 
-  // ─── Send via SMTP (Gmail App Password) ─────────────────
-  const transporter = nodemailer.createTransport({
-    host: process.env.MAIL_HOST || "smtp.gmail.com",
-    port: parseInt(process.env.MAIL_PORT, 10) || 587,
-    secure: process.env.MAIL_SECURE === "true",
-    auth: {
-      user: process.env.MAIL_USER,
-      pass: process.env.MAIL_PASS,
+  // ─── Send via Brevo HTTP API (not SMTP — works on Railway) ──
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "api-key": process.env.BREVO_API_KEY,
+      "content-type": "application/json",
     },
+    body: JSON.stringify({
+      sender: {
+        name: "GaspZero",
+        email: process.env.MAIL_USER,
+      },
+      to: [{ email: toEmail, name: userName }],
+      subject: "Reset your GaspZero password",
+      htmlContent: buildHtml(userName, resetUrl),
+      textContent: `Hi ${userName},\n\nYou requested a password reset.\n\n${resetUrl}\n\nValid for 1 hour. If you did not request this, ignore this email.`,
+    }),
   });
 
-  await transporter.sendMail({
-    from: process.env.MAIL_FROM || `GaspZero <${process.env.MAIL_USER}>`,
-    to: toEmail,
-    subject: "Reset your GaspZero password",
-    text: `Hi ${userName},\n\nYou requested a password reset. Click the link below (valid for 1 hour):\n\n${resetUrl}\n\nIf you did not request this, ignore this email.`,
-    html: buildHtml(userName, resetUrl),
-  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    console.error("[Brevo] Failed to send email:", JSON.stringify(err));
+    throw Object.assign(new Error(`Email delivery failed: ${err.message || response.statusText}`), { status: 502 });
+  }
 
-  console.log(`[Mail] Password reset email sent to ${toEmail}`);
+  console.log(`[Brevo] Password reset email sent to ${toEmail}`);
 }
 
 module.exports = { sendPasswordReset };
