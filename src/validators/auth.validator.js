@@ -64,9 +64,16 @@ const forgotPasswordRules = [
 ];
 
 const resetPasswordRules = [
-  body('token')
-    .notEmpty().withMessage('Reset token is required')
-    .isString().withMessage('Reset token must be a string'),
+  body('email')
+    .trim()
+    .notEmpty().withMessage('Email is required')
+    .isEmail().withMessage('Must be a valid email address')
+    .normalizeEmail(),
+
+  body('otp')
+    .notEmpty().withMessage('OTP code is required')
+    .isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits')
+    .isNumeric().withMessage('OTP must contain only digits'),
 
   body('password')
     .notEmpty().withMessage('Password is required')

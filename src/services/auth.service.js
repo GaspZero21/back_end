@@ -88,7 +88,7 @@ async function logout(token) {
   await tokenService.revokeRefreshToken(token);
 }
 
-// Forgot password — generate reset token and send email
+// Forgot password — generate 6-digit OTP and send via email
 async function forgotPassword(email) {
   const user = await User.unscoped().findOne({ where: { email } });
 
@@ -101,28 +101,26 @@ async function forgotPassword(email) {
     { where: { userId: user.id, usedAt: null } }
   );
 
-  const rawToken = crypto.randomBytes(32).toString('hex');
-  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
-  const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+  const otp = String(crypto.randomInt(100000, 999999));
+  const tokenHash = crypto.createHash('sha256').update(otp).digest('hex');
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
 
   await PasswordResetToken.create({ userId: user.id, tokenHash, expiresAt });
 
-  const resetUrl = `${process.env.CLIENT_URL || 'http://localhost:3000'}/reset-password?token=${rawToken}`;
-  await emailService.sendPasswordReset(user.email, user.name, resetUrl);
+  await emailService.sendPasswordReset(user.email, user.name, otp);
 }
 
-// Reset password — verify token, update password, revoke all sessions
-async function resetPassword(rawToken, newPassword) {
-  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+// Reset password — verify OTP, update password, revoke all sessions
+async function resetPassword(email, otp, newPassword) {
+  const user = await User.unscoped().findOne({ where: { email } });
+  if (!user) throw Object.assign(new Error('Invalid or expired code'), { status: 400 });
 
-  const record = await PasswordResetToken.findOne({ where: { tokenHash, usedAt: null } });
+  const tokenHash = crypto.createHash('sha256').update(otp).digest('hex');
+  const record = await PasswordResetToken.findOne({ where: { tokenHash, userId: user.id, usedAt: null } });
 
   if (!record || record.expiresAt < new Date()) {
-    throw Object.assign(new Error('Invalid or expired reset token'), { status: 400 });
+    throw Object.assign(new Error('Invalid or expired code'), { status: 400 });
   }
-
-  const user = await User.unscoped().findByPk(record.userId);
-  if (!user) throw Object.assign(new Error('User not found'), { status: 404 });
 
   const hashed = await bcrypt.hash(newPassword, SALT_ROUNDS);
   await user.update({ password: hashed });

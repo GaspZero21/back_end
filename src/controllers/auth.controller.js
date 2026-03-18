@@ -84,7 +84,7 @@ const forgotPassword = async (req, res, next) => {
     // Always return 200 regardless — prevents email enumeration
     return res.status(200).json({
       success: true,
-      message: 'If that email is registered, a reset link has been sent.',
+      message: 'If that email is registered, a 6-digit code has been sent.',
     });
   } catch (err) {
     next(err);
@@ -93,8 +93,8 @@ const forgotPassword = async (req, res, next) => {
 
 const resetPassword = async (req, res, next) => {
   try {
-    const { token, password } = req.body;
-    await authService.resetPassword(token, password);
+    const { email, otp, password } = req.body;
+    await authService.resetPassword(email, otp, password);
     return res.status(200).json({ success: true, message: 'Password reset successfully. Please log in again.' });
   } catch (err) {
     next(err);
