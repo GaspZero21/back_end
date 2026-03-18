@@ -70,10 +70,11 @@ const options = {
         },
         ResetPasswordRequest: {
           type: 'object',
-          required: ['token', 'password'],
+          required: ['email', 'otp', 'password'],
           properties: {
-            token:    { type: 'string', example: 'abc123...' },
-            password: { type: 'string', example: 'NewPassword1' },
+            email:    { type: 'string', format: 'email', example: 'john@example.com' },
+            otp:      { type: 'string', example: '482910', description: '6-digit code sent to email' },
+            password: { type: 'string', example: 'NewPassword1', description: 'Min 8 chars, 1 uppercase, 1 number' },
           },
         },
         // ─── User ────────────────────────────────────────────

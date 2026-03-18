@@ -124,7 +124,7 @@ router.get('/me', authenticateToken, authController.me);
  * @swagger
  * /api/v1/auth/forgot-password:
  *   post:
- *     summary: Request a password reset link by email
+ *     summary: Request a 6-digit password reset code by email (valid 15 min)
  *     tags: [Auth]
  *     requestBody:
  *       required: true
@@ -142,7 +142,7 @@ router.post('/forgot-password', validateForgotPassword, authController.forgotPas
  * @swagger
  * /api/v1/auth/reset-password:
  *   post:
- *     summary: Reset password using the token from the email
+ *     summary: Reset password using the 6-digit OTP sent to email
  *     tags: [Auth]
  *     requestBody:
  *       required: true
