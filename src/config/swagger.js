@@ -68,6 +68,14 @@ const options = {
             email: { type: 'string', format: 'email', example: 'john@example.com' },
           },
         },
+        VerifyOtpRequest: {
+          type: 'object',
+          required: ['email', 'otp'],
+          properties: {
+            email: { type: 'string', format: 'email', example: 'john@example.com' },
+            otp:   { type: 'string', example: '482910', description: '6-digit code sent to email' },
+          },
+        },
         ResetPasswordRequest: {
           type: 'object',
           required: ['email', 'otp', 'password'],

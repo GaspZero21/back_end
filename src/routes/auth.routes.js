@@ -3,7 +3,7 @@
 const { Router } = require('express');
 const authController = require('../controllers/auth.controller');
 const { authenticateToken } = require('../middlewares/auth.middleware');
-const { validateRegister, validateLogin, validateRefresh, validateForgotPassword, validateResetPassword } = require('../validators/auth.validator');
+const { validateRegister, validateLogin, validateRefresh, validateForgotPassword, validateVerifyOtp, validateResetPassword } = require('../validators/auth.validator');
 
 const router = Router();
 
@@ -137,6 +137,28 @@ router.get('/me', authenticateToken, authController.me);
  *         description: Reset link sent if email is registered (always 200 to prevent enumeration)
  */
 router.post('/forgot-password', validateForgotPassword, authController.forgotPassword);
+
+/**
+ * @swagger
+ * /api/v1/auth/verify-otp:
+ *   post:
+ *     summary: Verify the 6-digit OTP before resetting password
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/VerifyOtpRequest'
+ *     responses:
+ *       200:
+ *         description: OTP is valid
+ *       400:
+ *         description: Invalid or expired code
+ *       422:
+ *         description: Validation failed
+ */
+router.post('/verify-otp', validateVerifyOtp, authController.verifyOtp);
 
 /**
  * @swagger

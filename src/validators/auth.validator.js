@@ -63,6 +63,19 @@ const forgotPasswordRules = [
     .normalizeEmail(),
 ];
 
+const verifyOtpRules = [
+  body('email')
+    .trim()
+    .notEmpty().withMessage('Email is required')
+    .isEmail().withMessage('Must be a valid email address')
+    .normalizeEmail(),
+
+  body('otp')
+    .notEmpty().withMessage('OTP code is required')
+    .isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits')
+    .isNumeric().withMessage('OTP must contain only digits'),
+];
+
 const resetPasswordRules = [
   body('email')
     .trim()
@@ -87,5 +100,6 @@ module.exports = {
   validateLogin: [...loginRules, handleValidationErrors],
   validateRefresh: [...refreshRules, handleValidationErrors],
   validateForgotPassword: [...forgotPasswordRules, handleValidationErrors],
+  validateVerifyOtp: [...verifyOtpRules, handleValidationErrors],
   validateResetPassword: [...resetPasswordRules, handleValidationErrors],
 };

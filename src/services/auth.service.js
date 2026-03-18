@@ -110,6 +110,19 @@ async function forgotPassword(email) {
   await emailService.sendPasswordReset(user.email, user.name, otp);
 }
 
+// Verify OTP — check if the code is valid without consuming it
+async function verifyOtp(email, otp) {
+  const user = await User.unscoped().findOne({ where: { email } });
+  if (!user) throw Object.assign(new Error('Invalid or expired code'), { status: 400 });
+
+  const tokenHash = crypto.createHash('sha256').update(otp).digest('hex');
+  const record = await PasswordResetToken.findOne({ where: { tokenHash, userId: user.id, usedAt: null } });
+
+  if (!record || record.expiresAt < new Date()) {
+    throw Object.assign(new Error('Invalid or expired code'), { status: 400 });
+  }
+}
+
 // Reset password — verify OTP, update password, revoke all sessions
 async function resetPassword(email, otp, newPassword) {
   const user = await User.unscoped().findOne({ where: { email } });
@@ -132,4 +145,4 @@ async function resetPassword(email, otp, newPassword) {
   await tokenService.revokeAllUserTokens(user.id);
 }
 
-module.exports = { register, login, refresh, logout, forgotPassword, resetPassword };
+module.exports = { register, login, refresh, logout, forgotPassword, verifyOtp, resetPassword };
