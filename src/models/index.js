@@ -7,6 +7,9 @@ const UserRole = require('./UserRole');
 const RefreshToken = require('./RefreshToken');
 const UserPreference = require('./UserPreference');
 const PasswordResetToken = require('./PasswordResetToken');
+const Donation = require('./Donation');
+const Reservation = require('./Reservation');
+const Notification = require('./Notification');
 
 // ─── Associations ──────────────────────────────────────────
 User.hasMany(RefreshToken, { foreignKey: 'userId', as: 'refreshTokens', onDelete: 'CASCADE' });
@@ -21,6 +24,18 @@ UserPreference.belongsTo(User, { foreignKey: 'userId' });
 User.hasMany(PasswordResetToken, { foreignKey: 'userId', as: 'passwordResetTokens', onDelete: 'CASCADE' });
 PasswordResetToken.belongsTo(User, { foreignKey: 'userId' });
 
+User.hasMany(Donation, { foreignKey: 'donorId', as: 'donations', onDelete: 'CASCADE' });
+Donation.belongsTo(User, { foreignKey: 'donorId', as: 'donor' });
+
+Donation.hasMany(Reservation, { foreignKey: 'donationId', as: 'reservations', onDelete: 'CASCADE' });
+Reservation.belongsTo(Donation, { foreignKey: 'donationId', as: 'donation' });
+
+User.hasMany(Reservation, { foreignKey: 'beneficiaryId', as: 'reservations', onDelete: 'CASCADE' });
+Reservation.belongsTo(User, { foreignKey: 'beneficiaryId', as: 'beneficiary' });
+
+User.hasMany(Notification, { foreignKey: 'userId', as: 'notifications', onDelete: 'CASCADE' });
+Notification.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
 // ─── Seed default roles ────────────────────────────────────
 async function seedRoles() {
   for (const name of Role.NAMES) {
@@ -28,4 +43,4 @@ async function seedRoles() {
   }
 }
 
-module.exports = { sequelize, User, Role, UserRole, RefreshToken, UserPreference, PasswordResetToken, seedRoles };
+module.exports = { sequelize, User, Role, UserRole, RefreshToken, UserPreference, PasswordResetToken, Donation, Reservation, Notification, seedRoles };
