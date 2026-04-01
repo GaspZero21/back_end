@@ -168,6 +168,61 @@ const options = {
             },
           },
         },
+        // ─── Reservation ─────────────────────────────────────
+        Reservation: {
+          type: 'object',
+          properties: {
+            id:                 { type: 'string', format: 'uuid' },
+            donationId:         { type: 'string', format: 'uuid' },
+            beneficiaryId:      { type: 'string', format: 'uuid' },
+            status:             { type: 'string', enum: ['pending', 'confirmed', 'cancelled', 'completed', 'expired'], example: 'pending' },
+            expiresAt:          { type: 'string', format: 'date-time', description: 'Donor must confirm before this time (createdAt + 2h)' },
+            confirmedAt:        { type: 'string', format: 'date-time' },
+            cancelledAt:        { type: 'string', format: 'date-time' },
+            cancellationReason: { type: 'string' },
+            completedAt:        { type: 'string', format: 'date-time' },
+            createdAt:          { type: 'string', format: 'date-time' },
+            donation:           { $ref: '#/components/schemas/Donation' },
+            beneficiary:        { $ref: '#/components/schemas/UserProfile' },
+          },
+        },
+        CreateReservationRequest: {
+          type: 'object',
+          required: ['donationId'],
+          properties: {
+            donationId: { type: 'string', format: 'uuid', example: 'f47ac10b-58cc-4372-a567-0e02b2c3d479' },
+          },
+        },
+        CancelReservationRequest: {
+          type: 'object',
+          properties: {
+            reason: { type: 'string', example: 'I can no longer pick it up', maxLength: 500 },
+          },
+        },
+        // ─── Notification ────────────────────────────────────
+        Notification: {
+          type: 'object',
+          properties: {
+            id:        { type: 'string', format: 'uuid' },
+            userId:    { type: 'string', format: 'uuid' },
+            type:      { type: 'string', enum: ['RESERVATION_REQUESTED', 'RESERVATION_CONFIRMED', 'RESERVATION_CANCELLED', 'RESERVATION_EXPIRED', 'RESERVATION_COMPLETED', 'DONATION_EXPIRED'] },
+            title:     { type: 'string', example: 'Nouvelle demande de réservation' },
+            message:   { type: 'string', example: 'Ali souhaite réserver votre don "Baguettes".' },
+            isRead:    { type: 'boolean', example: false },
+            metadata:  { type: 'object', example: { reservationId: 'uuid', donationId: 'uuid' } },
+            createdAt: { type: 'string', format: 'date-time' },
+          },
+        },
+        // ─── Common ──────────────────────────────────────────
+        Pagination: {
+          type: 'object',
+          properties: {
+            total:      { type: 'integer', example: 42 },
+            page:       { type: 'integer', example: 1 },
+            limit:      { type: 'integer', example: 20 },
+            totalPages: { type: 'integer', example: 3 },
+          },
+        },
         // ─── Common ──────────────────────────────────────────
         SuccessResponse: {
           type: 'object',
