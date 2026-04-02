@@ -10,6 +10,9 @@ const PasswordResetToken = require('./PasswordResetToken');
 const Donation = require('./Donation');
 const Reservation = require('./Reservation');
 const Notification = require('./Notification');
+const Conversation = require('./Conversation');
+const Message = require('./Message');
+const MessageReport = require('./MessageReport');
 
 // ─── Associations ──────────────────────────────────────────
 User.hasMany(RefreshToken, { foreignKey: 'userId', as: 'refreshTokens', onDelete: 'CASCADE' });
@@ -36,6 +39,24 @@ Reservation.belongsTo(User, { foreignKey: 'beneficiaryId', as: 'beneficiary' });
 User.hasMany(Notification, { foreignKey: 'userId', as: 'notifications', onDelete: 'CASCADE' });
 Notification.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
+Reservation.hasOne(Conversation, { foreignKey: 'reservationId', as: 'conversation', onDelete: 'CASCADE' });
+Conversation.belongsTo(Reservation, { foreignKey: 'reservationId', as: 'reservation' });
+
+User.hasMany(Conversation, { foreignKey: 'donorId', as: 'donorConversations' });
+User.hasMany(Conversation, { foreignKey: 'beneficiaryId', as: 'beneficiaryConversations' });
+
+Conversation.hasMany(Message, { foreignKey: 'conversationId', as: 'messages', onDelete: 'CASCADE' });
+Message.belongsTo(Conversation, { foreignKey: 'conversationId', as: 'conversation' });
+
+User.hasMany(Message, { foreignKey: 'senderId', as: 'sentMessages' });
+Message.belongsTo(User, { foreignKey: 'senderId', as: 'sender' });
+
+Message.hasMany(MessageReport, { foreignKey: 'messageId', as: 'reports', onDelete: 'CASCADE' });
+MessageReport.belongsTo(Message, { foreignKey: 'messageId', as: 'message' });
+
+User.hasMany(MessageReport, { foreignKey: 'reporterId', as: 'messageReports' });
+MessageReport.belongsTo(User, { foreignKey: 'reporterId', as: 'reporter' });
+
 // ─── Seed default roles ────────────────────────────────────
 async function seedRoles() {
   for (const name of Role.NAMES) {
@@ -43,4 +64,4 @@ async function seedRoles() {
   }
 }
 
-module.exports = { sequelize, User, Role, UserRole, RefreshToken, UserPreference, PasswordResetToken, Donation, Reservation, Notification, seedRoles };
+module.exports = { sequelize, User, Role, UserRole, RefreshToken, UserPreference, PasswordResetToken, Donation, Reservation, Notification, Conversation, Message, MessageReport, seedRoles };
