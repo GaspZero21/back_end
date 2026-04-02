@@ -27,4 +27,21 @@ const fileFilter=(req,file,cb)=>{
 
 const uploadAvatar= multer ({storage,limits:{fileSize: 2*1024*1024},fileFilter}).single('avatar');
 
-module.exports={uploadAvatar};
+
+//donations 
+ 
+const donationstorage = multer.diskStorage({
+    destination:(req,file,cb)=>{
+        cb(null,'uploads/donations/');
+    },
+       filename:(req,file,cb)=>{
+        const unique= crypto.randomBytes(16).toString('hex');
+        const ext= path.extname(file.originalname);
+        cb(null,`${unique}${ext}`); 
+    }
+});
+
+const uploadDonation = multer({ storage: donationstorage, limits: { fileSize: 5 * 1024 * 1024 }, fileFilter }).single('photo');
+
+
+module.exports={uploadAvatar, uploadDonation};
