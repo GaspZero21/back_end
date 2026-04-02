@@ -2,6 +2,7 @@
 
 const { Reservation, Donation, User } = require('../models');
 const notificationService = require('./notification.service');
+const chatService = require('./chat.service');
 
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 
@@ -63,6 +64,13 @@ async function confirmReservation(reservationId, donorId) {
   }
 
   await reservation.update({ status: 'confirmed', confirmedAt: new Date() });
+
+  // Auto-create the dedicated chat for this reservation
+  await chatService.createConversation(
+    reservation.id,
+    reservation.donation.donorId,
+    reservation.beneficiaryId
+  );
 
   await notificationService.reservationConfirmed({
     beneficiaryId: reservation.beneficiaryId,
