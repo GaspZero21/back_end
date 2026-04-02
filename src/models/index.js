@@ -7,6 +7,7 @@ const UserRole = require('./UserRole');
 const RefreshToken = require('./RefreshToken');
 const UserPreference = require('./UserPreference');
 const PasswordResetToken = require('./PasswordResetToken');
+const Donation = require('./Donation')
 
 // ─── Associations ──────────────────────────────────────────
 User.hasMany(RefreshToken, { foreignKey: 'userId', as: 'refreshTokens', onDelete: 'CASCADE' });
@@ -21,6 +22,10 @@ UserPreference.belongsTo(User, { foreignKey: 'userId' });
 User.hasMany(PasswordResetToken, { foreignKey: 'userId', as: 'passwordResetTokens', onDelete: 'CASCADE' });
 PasswordResetToken.belongsTo(User, { foreignKey: 'userId' });
 
+
+User.hasMany(Donation,{foreignKey:'donorId', as:'donations'});
+Donation.belongsTo(User,{foreignKey:'donorId', as :'donor'});
+
 // ─── Seed default roles ────────────────────────────────────
 async function seedRoles() {
   for (const name of Role.NAMES) {
@@ -28,4 +33,4 @@ async function seedRoles() {
   }
 }
 
-module.exports = { sequelize, User, Role, UserRole, RefreshToken, UserPreference, PasswordResetToken, seedRoles };
+module.exports = { sequelize, User, Role, UserRole, RefreshToken, UserPreference, PasswordResetToken, seedRoles, Donation };
