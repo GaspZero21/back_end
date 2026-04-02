@@ -1,0 +1,195 @@
+'use strict';
+
+const { Reservation, Donation, User } = require('../models');
+const notificationService = require('./notification.service');
+const chatService = require('./chat.service');
+
+const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
+
+const INCLUDE_FULL = [
+  { model: Donation, as: 'donation', include: [{ model: User, as: 'donor', attributes: ['id', 'name', 'email'] }] },
+  { model: User, as: 'beneficiary', attributes: ['id', 'name', 'email'] },
+];
+
+/**
+ * Beneficiary requests a reservation on an available donation.
+ */
+async function requestReservation(beneficiaryId, donationId) {
+  const donation = await Donation.findByPk(donationId);
+  if (!donation) throw Object.assign(new Error('Donation not found'), { status: 404 });
+  if (donation.status !== 'available') {
+    throw Object.assign(new Error('This donation is no longer available'), { status: 409 });
+  }
+  if (donation.donorId === beneficiaryId) {
+    throw Object.assign(new Error('You cannot reserve your own donation'), { status: 400 });
+  }
+
+  // Prevent duplicate pending reservation from same beneficiary
+  const existing = await Reservation.findOne({
+    where: { donationId, beneficiaryId, status: 'pending' },
+  });
+  if (existing) throw Object.assign(new Error('You already have a pending reservation for this donation'), { status: 409 });
+
+  const expiresAt = new Date(Date.now() + TWO_HOURS_MS);
+  const reservation = await Reservation.create({ donationId, beneficiaryId, expiresAt });
+
+  // Lock the donation
+  await donation.update({ status: 'reserved' });
+
+  // Notify the donor
+  const beneficiary = await User.findByPk(beneficiaryId, { attributes: ['name'] });
+  await notificationService.reservationRequested({
+    donorId: donation.donorId,
+    beneficiaryName: beneficiary.name,
+    donationTitle: donation.title,
+    reservationId: reservation.id,
+    donationId: donation.id,
+  });
+
+  return reservation;
+}
+
+/**
+ * Donor confirms a pending reservation (must be within the 2h window).
+ */
+async function confirmReservation(reservationId, donorId) {
+  const reservation = await Reservation.findByPk(reservationId, { include: INCLUDE_FULL });
+  if (!reservation) throw Object.assign(new Error('Reservation not found'), { status: 404 });
+  if (reservation.donation.donorId !== donorId) throw Object.assign(new Error('Forbidden'), { status: 403 });
+  if (reservation.status !== 'pending') {
+    throw Object.assign(new Error(`Reservation is already ${reservation.status}`), { status: 409 });
+  }
+  if (new Date() > reservation.expiresAt) {
+    throw Object.assign(new Error('Confirmation window has expired'), { status: 410 });
+  }
+
+  await reservation.update({ status: 'confirmed', confirmedAt: new Date() });
+
+  // Auto-create the dedicated chat for this reservation
+  await chatService.createConversation(
+    reservation.id,
+    reservation.donation.donorId,
+    reservation.beneficiaryId
+  );
+
+  await notificationService.reservationConfirmed({
+    beneficiaryId: reservation.beneficiaryId,
+    donationTitle: reservation.donation.title,
+    reservationId: reservation.id,
+    donationId: reservation.donationId,
+  });
+
+  return reservation;
+}
+
+/**
+ * Cancel a reservation — can be done by the beneficiary OR the donor.
+ */
+async function cancelReservation(reservationId, userId, reason) {
+  const reservation = await Reservation.findByPk(reservationId, { include: INCLUDE_FULL });
+  if (!reservation) throw Object.assign(new Error('Reservation not found'), { status: 404 });
+
+  const isDonor = reservation.donation.donorId === userId;
+  const isBeneficiary = reservation.beneficiaryId === userId;
+  if (!isDonor && !isBeneficiary) throw Object.assign(new Error('Forbidden'), { status: 403 });
+
+  if (['completed', 'cancelled', 'expired'].includes(reservation.status)) {
+    throw Object.assign(new Error(`Reservation is already ${reservation.status}`), { status: 409 });
+  }
+
+  await reservation.update({
+    status: 'cancelled',
+    cancelledAt: new Date(),
+    cancellationReason: reason || null,
+  });
+
+  // Release the donation back to available
+  await reservation.donation.update({ status: 'available' });
+
+  await notificationService.reservationCancelled({
+    donorId: reservation.donation.donorId,
+    beneficiaryId: reservation.beneficiaryId,
+    donationTitle: reservation.donation.title,
+    cancelledBy: isDonor ? 'donor' : 'beneficiary',
+    reservationId: reservation.id,
+    donationId: reservation.donationId,
+  });
+
+  return reservation;
+}
+
+/**
+ * Donor marks the donation as picked up (completed).
+ */
+async function completeReservation(reservationId, donorId) {
+  const reservation = await Reservation.findByPk(reservationId, { include: INCLUDE_FULL });
+  if (!reservation) throw Object.assign(new Error('Reservation not found'), { status: 404 });
+  if (reservation.donation.donorId !== donorId) throw Object.assign(new Error('Forbidden'), { status: 403 });
+  if (reservation.status !== 'confirmed') {
+    throw Object.assign(new Error('Only confirmed reservations can be completed'), { status: 409 });
+  }
+
+  const now = new Date();
+  await reservation.update({ status: 'completed', completedAt: now });
+  await reservation.donation.update({ status: 'completed', completedAt: now });
+
+  await notificationService.reservationCompleted({
+    donorId: reservation.donation.donorId,
+    beneficiaryId: reservation.beneficiaryId,
+    donationTitle: reservation.donation.title,
+    reservationId: reservation.id,
+    donationId: reservation.donationId,
+  });
+
+  return reservation;
+}
+
+/**
+ * List reservations for the authenticated user (as donor or beneficiary).
+ */
+async function getMyReservations(userId, { page = 1, limit = 20 } = {}) {
+  const { Op } = require('sequelize');
+  const offset = (page - 1) * limit;
+
+  const { count, rows } = await Reservation.findAndCountAll({
+    where: {
+      [Op.or]: [
+        { beneficiaryId: userId },
+        { '$donation.donorId$': userId },
+      ],
+    },
+    include: INCLUDE_FULL,
+    order: [['createdAt', 'DESC']],
+    limit,
+    offset,
+    subQuery: false,
+  });
+
+  return {
+    reservations: rows,
+    pagination: { total: count, page, limit, totalPages: Math.ceil(count / limit) },
+  };
+}
+
+/**
+ * Get a single reservation by id.
+ */
+async function getReservation(reservationId, userId) {
+  const reservation = await Reservation.findByPk(reservationId, { include: INCLUDE_FULL });
+  if (!reservation) throw Object.assign(new Error('Reservation not found'), { status: 404 });
+
+  const isDonor = reservation.donation.donorId === userId;
+  const isBeneficiary = reservation.beneficiaryId === userId;
+  if (!isDonor && !isBeneficiary) throw Object.assign(new Error('Forbidden'), { status: 403 });
+
+  return reservation;
+}
+
+module.exports = {
+  requestReservation,
+  confirmReservation,
+  cancelReservation,
+  completeReservation,
+  getMyReservations,
+  getReservation,
+};
