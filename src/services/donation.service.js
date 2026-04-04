@@ -1,111 +1,104 @@
 'use strict';
 
-const { Op } = require('sequelize');
-const { Donation, User } = require('../models');
+const {Donation , User} = require('../models');
+const path =  require('path') ;
 
-const DONOR_ATTRIBUTES = ['id', 'name', 'email', 'reputationScore'];
-
-/**
- * Create a new donation.
- */
-async function createDonation(donorId, data) {
-  const donation = await Donation.create({ ...data, donorId });
-  return donation;
+const DONOR_INCLUDE = {
+    model:User,
+    as:'donor',
+    attributes:['id','name','avatar','reputationScore','isFoodSaver']
 }
 
-/**
- * List available donations with optional filters and pagination.
- */
-async function listDonations({ page = 1, limit = 20, category, isUrgent, search } = {}) {
-  const where = { status: 'available' };
+async function createDonation(donorId, data ,file){
+    if (!file){
+        throw Object.assign(new Error('photo is required'),{status:400});
+    }
+    const photoUrl = `uploads/donations/${file.filename}`;
+    const donation = await Donation.create({
+        donorId,
+        title:data.title,
+        description:data.description,
+        category:data.category,
+        quantity:data.quantity,
+        isUrgent:data.isUrgent,
+        expiresAt:data.expiresAt,
+        pickupAddress:data.pickupAddress,
+        pickupType:data.pickupType,
+        latitude:data.latitude,
+        longitude:data.longitude,
+        photoUrl
+    });
+    return Donation.findByPk(donation.id , {include :[DONOR_INCLUDE]});
 
-  if (category) where.category = category;
-  if (isUrgent !== undefined) where.isUrgent = isUrgent;
-  if (search) {
-    where[Op.or] = [
-      { title: { [Op.like]: `%${search}%` } },
-      { description: { [Op.like]: `%${search}%` } },
-    ];
-  }
-
-  const offset = (page - 1) * limit;
-
-  const { count, rows } = await Donation.findAndCountAll({
-    where,
-    include: [{ model: User, as: 'donor', attributes: DONOR_ATTRIBUTES }],
-    order: [['isUrgent', 'DESC'], ['createdAt', 'DESC']],
-    limit,
-    offset,
-  });
-
-  return {
-    donations: rows,
-    pagination: { total: count, page, limit, totalPages: Math.ceil(count / limit) },
-  };
 }
 
-/**
- * Get a single donation by id.
- */
-async function getDonation(id) {
-  const donation = await Donation.findByPk(id, {
-    include: [{ model: User, as: 'donor', attributes: DONOR_ATTRIBUTES }],
-  });
-  if (!donation) throw Object.assign(new Error('Donation not found'), { status: 404 });
-  return donation;
+async function getAllDonations(filters={}){
+    const where ={status:'available'};
+    if (filters.category)  where.category = filters.category;
+    if (filters.pickupType) where.pickupType = filters.pickupType;
+    if (filters.isUrgent !== undefined){  where.isUrgent = filters.isUrgent === 'true'|| filters.isUrgent===true ;}
+   
+    const donations = await Donation.findAll({where,include:[DONOR_INCLUDE],order:[['createdAt','DESC']],
+
+    });
+    return donations;
+
+}
+ 
+//when the user click on the donation to see details
+async function getDonationById(id){
+    const donations = await Donation.findByPk(id,{include:[DONOR_INCLUDE]});
+    if (!donations) throw Object.assign(new Error ('Donation not found'),{status :404});
+    return donations;
+
 }
 
-/**
- * Update a donation — only the owner can update, and only if status is 'available'.
- */
-async function updateDonation(id, donorId, data) {
-  const donation = await Donation.findByPk(id);
-  if (!donation) throw Object.assign(new Error('Donation not found'), { status: 404 });
-  if (donation.donorId !== donorId) throw Object.assign(new Error('Forbidden'), { status: 403 });
-  if (donation.status !== 'available') {
-    throw Object.assign(new Error('Cannot update a donation that is not available'), { status: 409 });
-  }
-
-  // Prevent overwriting controlled fields
-  const { status, donorId: _d, completedAt: _c, ...safe } = data;
-  await donation.update(safe);
-  return donation;
+async function getMyDonations(donorId){
+    const donations = await Donation.findAll({where:{donorId},include:[DONOR_INCLUDE],order:[['createdAt','DESC']] });
+    return donations;
 }
 
-/**
- * Cancel a donation — only the owner, only if not yet reserved/completed.
- */
-async function cancelDonation(id, donorId) {
-  const donation = await Donation.findByPk(id);
-  if (!donation) throw Object.assign(new Error('Donation not found'), { status: 404 });
-  if (donation.donorId !== donorId) throw Object.assign(new Error('Forbidden'), { status: 403 });
-
-  if (['completed', 'cancelled'].includes(donation.status)) {
-    throw Object.assign(new Error(`Donation is already ${donation.status}`), { status: 409 });
-  }
-  if (donation.status === 'reserved') {
-    throw Object.assign(new Error('Cannot cancel a donation that is currently reserved'), { status: 409 });
-  }
-
-  await donation.update({ status: 'cancelled' });
-  return donation;
+async function updateDonation(id, donorId,data){
+    const donation = await Donation.findByPk(id);
+    if(!donation) throw Object.assign(new Error ('Donation not found'),{status:404});
+    if(donation.donorId !== donorId) throw Object.assign(new Error('You are not allowed to update this donation'),{status:403});
+    if(donation.status !== 'available') throw Object.assign(new Error('You can only update available donations'),{status:400});
+    const update={};
+    if (data.title!==undefined)         update.title=data.title;
+    if (data.description!== undefined)   update.description=data.description;
+    if (data.category!== undefined)      update.category=data.category;
+    if (data.quantity!== undefined)      update.quantity=data.quantity;
+    if (data.isUrgent!== undefined)      update.isUrgent=data.isUrgent;
+    if (data.expiresAt!== undefined)     update.expiresAt=data.expiresAt;
+    if (data.pickupAddress!== undefined) update.pickupAddress=data.pickupAddress;
+    if (data.pickupType!== undefined)    update.pickupType=data.pickupType;
+    if (data.latitude!== undefined)      update.latitude=data.latitude;
+    if (data.longitude!== undefined)     update.longitude=data.longitude;
+  await donation.update(update);
+return Donation.findByPk(id,{include:[DONOR_INCLUDE]});
 }
 
-/**
- * Get all donations created by a specific donor.
- */
-async function getMyDonations(donorId, { page = 1, limit = 20 } = {}) {
-  const offset = (page - 1) * limit;
-  const { count, rows } = await Donation.findAndCountAll({
-    where: { donorId },
-    order: [['createdAt', 'DESC']],
-    limit,
-    offset,
-  });
-  return {
-    donations: rows,
-    pagination: { total: count, page, limit, totalPages: Math.ceil(count / limit) },
-  };
+
+async function cancelDonation(id,donorId){
+    const donation = await Donation.findByPk(id);
+
+    if (!donation) throw Object.assign(new Error ('Donation not found'),{status:404});
+    if (donation.donorId !== donorId) throw Object.assign(new Error('You are not allowed to cancel this donation'),{status:403});
+    if (donation.status !== 'available') throw Object.assign(new Error('You can only cancel available donations'),{status:400});
+
+    await donation.update({status:'cancelled'});
+    return {message:'Donation canceled successfully'};
+
 }
 
-module.exports = { createDonation, listDonations, getDonation, updateDonation, cancelDonation, getMyDonations };
+async function completeDonation(id,donorId){
+    const donation = await Donation.findByPk(id);
+
+    if (!donation) throw Object.assign(new Error ('Donation not found'),{status:404});
+    if (donation.donorId !== donorId) throw Object.assign(new Error('You are not allowed to complete this donation'),{status:403});
+    if (donation.status !== 'reserved') throw Object.assign(new Error('You can only complete reserved donations'),{status:400});
+    await donation.update({status:'completed', completedAt: new Date()});
+    return {message:'Donation completed successfully'};
+}
+
+module.exports={createDonation,getAllDonations,getDonationById,getMyDonations,updateDonation,cancelDonation,completeDonation};

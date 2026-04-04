@@ -337,10 +337,81 @@ const options = {
             },
           },
         },
+      
+      
+      
+      
+      // ─── Donations ───────────────────────────────────────────
+CreateDonationRequest: {
+  type: 'object',
+  required: ['title', 'category', 'quantity', 'pickupAddress', 'pickupType', 'photo'],
+  properties: {
+    title:         { type: 'string', example: 'Pain baguette' },
+    description:   { type: 'string', example: 'Fresh bread from this morning' },
+    category:      { type: 'string', enum: ['fruits_vegetables', 'dry_goods', 'cooked_meal', 'dairy', 'bakery', 'other'], example: 'bakery' },
+    quantity:      { type: 'string', example: '5 pièces' },
+    isUrgent:      { type: 'boolean', example: false },
+    expiresAt:     { type: 'string', format: 'date', example: '2026-04-10' },
+    pickupAddress: { type: 'string', example: 'Cité Emir, Sétif' },
+    pickupType:    { type: 'string', enum: ['home', 'public_place'], example: 'public_place' },
+    latitude:      { type: 'number', example: 36.1911 },
+    longitude:     { type: 'number', example: 5.4156 },
+    photo:         { type: 'string', format: 'binary' },
+  },
+},
+UpdateDonationRequest: {
+  type: 'object',
+  properties: {
+    title:         { type: 'string', example: 'Pain baguette frais' },
+    description:   { type: 'string', example: 'Updated description' },
+    category:      { type: 'string', enum: ['fruits_vegetables', 'dry_goods', 'cooked_meal', 'dairy', 'bakery', 'other'] },
+    quantity:      { type: 'string', example: '3 pièces' },
+    isUrgent:      { type: 'boolean', example: true },
+    expiresAt:     { type: 'string', format: 'date', example: '2026-04-10' },
+    pickupAddress: { type: 'string', example: 'Cité Emir, Sétif' },
+    pickupType:    { type: 'string', enum: ['home', 'public_place'] },
+    latitude:      { type: 'number', example: 36.1911 },
+    longitude:     { type: 'number', example: 5.4156 },
+  },
+},
+DonationResponse: {
+  type: 'object',
+  properties: {
+    id:            { type: 'string', format: 'uuid' },
+    donorId:       { type: 'string', format: 'uuid' },
+    title:         { type: 'string' },
+    description:   { type: 'string' },
+    category:      { type: 'string' },
+    quantity:      { type: 'string' },
+    isUrgent:      { type: 'boolean' },
+    expiresAt:     { type: 'string', format: 'date-time' },
+    status:        { type: 'string', enum: ['available', 'reserved', 'completed', 'expired', 'cancelled'] },
+    photoUrl:      { type: 'string' },
+    pickupAddress: { type: 'string' },
+    pickupType:    { type: 'string' },
+    latitude:      { type: 'number' },
+    longitude:     { type: 'number' },
+    completedAt:   { type: 'string', format: 'date-time' },
+    createdAt:     { type: 'string', format: 'date-time' },
+    updatedAt:     { type: 'string', format: 'date-time' },
+    donor: {
+      type: 'object',
+      properties: {
+        id:             { type: 'string', format: 'uuid' },
+        name:           { type: 'string' },
+        avatar:         { type: 'string' },
+        reputationScore:{ type: 'integer' },
+        isFoodSaver:    { type: 'boolean' },
       },
+    },
+  },
+},},
     },
   },
   apis: ['./src/routes/*.js'],
 };
+
+
+
 
 module.exports = swaggerJsdoc(options);

@@ -54,7 +54,7 @@ const Donation = sequelize.define(
     },
     photoUrl: {
       type: DataTypes.STRING(500),
-      allowNull: true,
+      allowNull: false,  // ← your version — photo is required
     },
     pickupAddress: {
       type: DataTypes.STRING(255),

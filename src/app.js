@@ -13,9 +13,6 @@ const authRoutes = require('./routes/auth.routes');
 const userRoutes = require('./routes/user.routes');
 const adminRoutes = require('./routes/admin.routes');
 const donationRoutes = require('./routes/donation.routes');
-const reservationRoutes = require('./routes/reservation.routes');
-const notificationRoutes = require('./routes/notification.routes');
-const chatRoutes = require('./routes/chat.routes');
 const { notFound, errorHandler } = require('./middlewares/error.middleware');
 
 const app = express();
@@ -35,6 +32,9 @@ if (process.env.NODE_ENV !== 'test') {
 app.get('/health', (_req, res) => {
   res.status(200).json({ success: true, message: 'GaspZero API is running' });
 });
+
+// ─── Static Files ──────────────────────────────────────────
+app.use('/uploads', express.static('uploads')); 
 
 // ─── Swagger Docs ──────────────────────────────────────────
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));

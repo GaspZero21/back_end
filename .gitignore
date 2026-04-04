@@ -3,4 +3,7 @@ node_modules/
 dist/
 logs/
 *.log
-uploads/
+uploads/avatars/*
+uploads/donations/*
+!uploads/avatars/.gitkeep
+!uploads/donations/.gitkeep
