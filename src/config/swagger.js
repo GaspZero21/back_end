@@ -168,6 +168,88 @@ const options = {
             },
           },
         },
+        // ─── Chat ────────────────────────────────────────────
+        Conversation: {
+          type: 'object',
+          properties: {
+            id:              { type: 'string', format: 'uuid' },
+            reservationId:   { type: 'string', format: 'uuid' },
+            donorId:         { type: 'string', format: 'uuid' },
+            beneficiaryId:   { type: 'string', format: 'uuid' },
+            isActive:        { type: 'boolean', example: true, description: 'True only when reservation is confirmed' },
+            createdAt:       { type: 'string', format: 'date-time' },
+          },
+        },
+        Message: {
+          type: 'object',
+          properties: {
+            id:             { type: 'string', format: 'uuid' },
+            conversationId: { type: 'string', format: 'uuid' },
+            senderId:       { type: 'string', format: 'uuid' },
+            content:        { type: 'string', example: 'Je peux passer à 17h ?' },
+            isVisible:      { type: 'boolean', example: true, description: 'False if hidden by admin moderation' },
+            isFlagged:      { type: 'boolean', example: false, description: 'True after 3 user reports' },
+            createdAt:      { type: 'string', format: 'date-time' },
+            sender: {
+              type: 'object',
+              properties: {
+                id:   { type: 'string', format: 'uuid' },
+                name: { type: 'string', example: 'Ali' },
+              },
+            },
+          },
+        },
+        SendMessageRequest: {
+          type: 'object',
+          required: ['content'],
+          properties: {
+            content: { type: 'string', maxLength: 1000, example: 'Je peux passer à 17h ?' },
+          },
+        },
+        MessageReport: {
+          type: 'object',
+          properties: {
+            id:         { type: 'string', format: 'uuid' },
+            messageId:  { type: 'string', format: 'uuid' },
+            reporterId: { type: 'string', format: 'uuid' },
+            reason:     { type: 'string', enum: ['inappropriate', 'harassment', 'spam', 'personal_info', 'other'] },
+            details:    { type: 'string', example: 'This message contains a phone number' },
+            resolved:   { type: 'boolean', example: false },
+            createdAt:  { type: 'string', format: 'date-time' },
+          },
+        },
+        ReportMessageRequest: {
+          type: 'object',
+          required: ['reason'],
+          properties: {
+            reason:  { type: 'string', enum: ['inappropriate', 'harassment', 'spam', 'personal_info', 'other'] },
+            details: { type: 'string', maxLength: 500, example: 'This message contains a phone number' },
+          },
+        },
+        ModerateMessageRequest: {
+          type: 'object',
+          required: ['isVisible'],
+          properties: {
+            isVisible: { type: 'boolean', example: false, description: 'false = hide message, true = restore message' },
+          },
+        },
+        ChatMessagesResponse: {
+          type: 'object',
+          properties: {
+            success:      { type: 'boolean', example: true },
+            data: {
+              type: 'object',
+              properties: {
+                conversation: { $ref: '#/components/schemas/Conversation' },
+                messages: {
+                  type: 'array',
+                  items: { $ref: '#/components/schemas/Message' },
+                },
+                pagination: { $ref: '#/components/schemas/Pagination' },
+              },
+            },
+          },
+        },
         // ─── Reservation ─────────────────────────────────────
         Reservation: {
           type: 'object',
