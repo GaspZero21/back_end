@@ -15,7 +15,9 @@ const start = async () => {
     await sequelize.authenticate();
     console.log('[DB] MySQL connection established');
 
-    await sequelize.sync({ alter: process.env.NODE_ENV === 'development' });
+    // alter: true only in local development — never in production
+    const isDev = process.env.NODE_ENV === 'development';
+    await sequelize.sync({ alter: isDev });
     console.log('[DB] Models synced');
 
     await seedRoles();
