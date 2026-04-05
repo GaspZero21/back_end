@@ -3,6 +3,7 @@
 const { Router } = require('express');
 const donationController = require('../controllers/donation.controller');
 const { authenticateToken } = require('../middlewares/auth.middleware');
+const { authorizeRoles } = require('../middlewares/rbac.middleware');
 const { uploadDonation } = require('../middlewares/upload.middleware');
 const { validateCreateDonation, validateUpdateDonation } = require('../validators/donation.validator');
 
@@ -76,7 +77,7 @@ router.get('/:id', donationController.getDonationById);
  * @swagger
  * /api/v1/donations:
  *   post:
- *     summary: Create a new donation
+ *     summary: Create a new donation (DONATOR role required)
  *     tags: [Donations]
  *     security:
  *       - bearerAuth: []
@@ -91,10 +92,12 @@ router.get('/:id', donationController.getDonationById);
  *         description: Donation created
  *       401:
  *         description: Unauthorized
+ *       403:
+ *         description: Forbidden — DONATOR role required
  *       422:
  *         description: Validation failed
  */
-router.post('/', authenticateToken, uploadDonation, validateCreateDonation, donationController.createDonation);
+router.post('/', authenticateToken, authorizeRoles('DONATOR', 'ADMIN'), uploadDonation, validateCreateDonation, donationController.createDonation);
 
 /**
  * @swagger
@@ -127,7 +130,7 @@ router.post('/', authenticateToken, uploadDonation, validateCreateDonation, dona
  *       422:
  *         description: Validation failed
  */
-router.put('/:id', authenticateToken, validateUpdateDonation, donationController.updateDonation);
+router.put('/:id', authenticateToken, authorizeRoles('DONATOR', 'ADMIN'), validateUpdateDonation, donationController.updateDonation);
 
 /**
  * @swagger
@@ -152,7 +155,7 @@ router.put('/:id', authenticateToken, validateUpdateDonation, donationController
  *       404:
  *         description: Donation not found
  */
-router.patch('/:id/cancel', authenticateToken, donationController.cancelDonation);
+router.patch('/:id/cancel', authenticateToken, authorizeRoles('DONATOR', 'ADMIN'), donationController.cancelDonation);
 
 /**
  * @swagger
@@ -177,6 +180,6 @@ router.patch('/:id/cancel', authenticateToken, donationController.cancelDonation
  *       404:
  *         description: Donation not found
  */
-router.patch('/:id/complete', authenticateToken, donationController.completeDonation);
+router.patch('/:id/complete', authenticateToken, authorizeRoles('DONATOR', 'ADMIN'), donationController.completeDonation);
 
 module.exports = router;
