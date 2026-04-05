@@ -168,6 +168,28 @@ const options = {
             },
           },
         },
+        // ─── Donation (referenced by Reservation) ────────────
+        Donation: {
+          type: 'object',
+          properties: {
+            id:            { type: 'string', format: 'uuid' },
+            donorId:       { type: 'string', format: 'uuid' },
+            title:         { type: 'string', example: 'Pain baguette' },
+            description:   { type: 'string' },
+            category:      { type: 'string', enum: ['fruits_vegetables', 'dry_goods', 'cooked_meal', 'dairy', 'bakery', 'other'] },
+            quantity:      { type: 'string', example: '5 pièces' },
+            isUrgent:      { type: 'boolean' },
+            expiresAt:     { type: 'string', format: 'date-time' },
+            status:        { type: 'string', enum: ['available', 'reserved', 'completed', 'expired', 'cancelled'] },
+            photoUrl:      { type: 'string' },
+            pickupAddress: { type: 'string', example: 'Cité Emir, Sétif' },
+            pickupType:    { type: 'string', enum: ['home', 'public_place'] },
+            latitude:      { type: 'number', example: 36.1911 },
+            longitude:     { type: 'number', example: 5.4156 },
+            completedAt:   { type: 'string', format: 'date-time' },
+            createdAt:     { type: 'string', format: 'date-time' },
+          },
+        },
         // ─── Chat ────────────────────────────────────────────
         Conversation: {
           type: 'object',

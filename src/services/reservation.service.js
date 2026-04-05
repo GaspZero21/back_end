@@ -149,7 +149,9 @@ async function completeReservation(reservationId, donorId) {
  */
 async function getMyReservations(userId, { page = 1, limit = 20 } = {}) {
   const { Op } = require('sequelize');
-  const offset = (page - 1) * limit;
+  const p = parseInt(page, 10) || 1;
+  const l = parseInt(limit, 10) || 20;
+  const offset = (p - 1) * l;
 
   const { count, rows } = await Reservation.findAndCountAll({
     where: {
@@ -160,14 +162,14 @@ async function getMyReservations(userId, { page = 1, limit = 20 } = {}) {
     },
     include: INCLUDE_FULL,
     order: [['createdAt', 'DESC']],
-    limit,
+    limit: l,
     offset,
     subQuery: false,
   });
 
   return {
     reservations: rows,
-    pagination: { total: count, page, limit, totalPages: Math.ceil(count / limit) },
+    pagination: { total: count, page: p, limit: l, totalPages: Math.ceil(count / l) },
   };
 }
 

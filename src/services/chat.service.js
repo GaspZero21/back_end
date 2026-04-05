@@ -47,21 +47,23 @@ async function getConversation(reservationId, userId) {
  * Get paginated messages for a conversation.
  */
 async function getMessages(reservationId, userId, { page = 1, limit = 30 } = {}) {
+  const p = parseInt(page, 10) || 1;
+  const l = parseInt(limit, 10) || 30;
   const conversation = await getConversation(reservationId, userId);
-  const offset = (page - 1) * limit;
+  const offset = (p - 1) * l;
 
   const { count, rows } = await Message.findAndCountAll({
     where: { conversationId: conversation.id, isVisible: true },
     include: [{ model: User, as: 'sender', attributes: SENDER_ATTRIBUTES }],
     order: [['createdAt', 'ASC']],
-    limit,
+    limit: l,
     offset,
   });
 
   return {
     conversation,
     messages: rows,
-    pagination: { total: count, page, limit, totalPages: Math.ceil(count / limit) },
+    pagination: { total: count, page: p, limit: l, totalPages: Math.ceil(count / l) },
   };
 }
 
@@ -89,20 +91,23 @@ async function sendMessage(reservationId, senderId, content) {
   // Emit real-time event to all sockets in the reservation room
   emitNewMessage(reservationId, message);
 
-  // Notify the other party
+  // Notify the other party (non-blocking — notification failure must not crash message delivery)
   const recipientId = senderId === conversation.donorId
     ? conversation.beneficiaryId
     : conversation.donorId;
 
-  const sender = await User.findByPk(senderId, { attributes: ['name'] });
-
-  await notificationService.notify(
-    recipientId,
-    'NEW_MESSAGE',
-    'Nouveau message',
-    `${sender.name} vous a envoyé un message.`,
-    { conversationId: conversation.id, reservationId, messageId: message.id }
-  );
+  User.findByPk(senderId, { attributes: ['name'] }).then((sender) => {
+    if (!sender) return;
+    return notificationService.notify(
+      recipientId,
+      'NEW_MESSAGE',
+      'Nouveau message',
+      `${sender.name} vous a envoyé un message.`,
+      { conversationId: conversation.id, reservationId, messageId: message.id }
+    );
+  }).catch((err) => {
+    console.error('[chat] Failed to send NEW_MESSAGE notification:', err.message);
+  });
 
   return message;
 }

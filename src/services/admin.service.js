@@ -16,7 +16,9 @@ const ROLES_INCLUDE = {
 
 // List all users with pagination
 async function listUsers({ page = 1, limit = 20 } = {}) {
-  const offset = (page - 1) * limit;
+  const p = parseInt(page, 10) || 1;
+  const l = parseInt(limit, 10) || 20;
+  const offset = (p - 1) * l;
   const { rows: users, count: total } = await User.findAndCountAll({
     where: {
       id: {
@@ -27,7 +29,7 @@ async function listUsers({ page = 1, limit = 20 } = {}) {
     },
     include: [ROLES_INCLUDE],
     order: [['createdAt', 'DESC']],
-    limit,
+    limit: l,
     offset,
   });
 
@@ -35,9 +37,9 @@ async function listUsers({ page = 1, limit = 20 } = {}) {
     users,
     pagination: {
       total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
+      page: p,
+      limit: l,
+      totalPages: Math.ceil(total / l),
     },
   };
 }
