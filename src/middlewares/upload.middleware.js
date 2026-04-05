@@ -14,19 +14,50 @@ const storage = multer.diskStorage({
         cb(null,`${unique}${ext}`); 
     }
 });
-const fileFilter=(req,file,cb)=>{
-    const allowed= /jpeg|jpg|png|webp/;
-    const validExt = allowed.test(path.extname(file.originalname).toLowerCase());
-    const validMime = allowed.test(file.mimetype);
-    if (validExt && validMime){
-        cb(null,true);
-    }else{
-        cb(new Error('Only images allowed'));
+const fileFilter = (req, file, cb) => {
+  console.log('File received:', {
+    originalname: file.originalname,
+    mimetype: file.mimetype,
+    fieldname: file.fieldname,
+  });
+
+  const allowedMimes = [
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+    'application/octet-stream', // Flutter sends this
+  ];
+
+  const allowedExts = /jpeg|jpg|png|webp/;
+  const validExt = allowedExts.test(
+    path.extname(file.originalname).toLowerCase()
+  );
+  const validMime = allowedMimes.includes(file.mimetype);
+
+  if (validExt && validMime) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only images allowed'));
+  }
+};
+const uploadAvatarRaw = multer({
+  storage,
+  limits: { fileSize: 2 * 1024 * 1024 },
+  fileFilter
+}).single('avatar');
+
+const uploadAvatar = (req, res, next) => {
+  uploadAvatarRaw(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        success: false,
+        message: err.message,
+      });
     }
-    };
-
-const uploadAvatar= multer ({storage,limits:{fileSize: 2*1024*1024},fileFilter}).single('avatar');
-
+    next();
+  });
+};
 
 //donations 
  
@@ -41,7 +72,18 @@ const donationstorage = multer.diskStorage({
     }
 });
 
-const uploadDonation = multer({ storage: donationstorage, limits: { fileSize: 5 * 1024 * 1024 }, fileFilter }).single('photo');
+const uploadDonationRaw = multer({ storage: donationstorage, limits: { fileSize: 5 * 1024 * 1024 }, fileFilter }).single('photo');
+const uploadDonation = (req, res, next) => {
+  uploadDonationRaw(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        success: false,
+        message: err.message, // "Only images allowed"
+      });
+    }
+    next();
+  });
+};
 
 
-module.exports={uploadAvatar, uploadDonation};
+module.exports={uploadAvatar, uploadDonation,uploadDonationRaw,uploadAvatarRaw};
