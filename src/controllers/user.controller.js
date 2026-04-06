@@ -2,6 +2,7 @@
 
 const userService = require('../services/user.service');
 const roleService = require('../services/role.service');
+const tokenService = require('../services/token.service');
 
 const getMe = async (req, res, next) => {
   try {
@@ -70,10 +71,17 @@ const getReputation = async (req, res, next) => {
 const addRole = async (req, res, next) => {
   try {
     const user = await roleService.addUserRole(req.user.sub, req.body.role);
+    const roles = user.roles.map((r) => r.name);
+
+    // Issue fresh tokens so the new role is reflected immediately
+    const payload = { sub: user.id, email: user.email, roles, isActive: user.isActive, isBanned: user.isBanned };
+    const accessToken = tokenService.signAccessToken(payload);
+    const refreshToken = await tokenService.createRefreshToken(user.id);
+
     return res.status(200).json({
       success: true,
       message: `Role ${req.body.role} added successfully`,
-      data: { roles: user.roles.map((r) => r.name) },
+      data: { roles, accessToken, refreshToken },
     });
   } catch (err) {
     next(err);
@@ -83,10 +91,17 @@ const addRole = async (req, res, next) => {
 const removeRole = async (req, res, next) => {
   try {
     const user = await roleService.removeUserRole(req.user.sub, req.body.role);
+    const roles = user.roles.map((r) => r.name);
+
+    // Issue fresh tokens so the removed role is no longer in the JWT
+    const payload = { sub: user.id, email: user.email, roles, isActive: user.isActive, isBanned: user.isBanned };
+    const accessToken = tokenService.signAccessToken(payload);
+    const refreshToken = await tokenService.createRefreshToken(user.id);
+
     return res.status(200).json({
       success: true,
       message: `Role ${req.body.role} removed successfully`,
-      data: { roles: user.roles.map((r) => r.name) },
+      data: { roles, accessToken, refreshToken },
     });
   } catch (err) {
     next(err);
