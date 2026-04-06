@@ -48,6 +48,9 @@ const listRules = [
   query('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
   query('category').optional().isIn(CATEGORIES),
   query('isUrgent').optional().isBoolean().toBoolean(),
+  query('lat').optional().isFloat({ min: -90, max: 90 }).withMessage('lat must be a valid latitude'),
+  query('lng').optional().isFloat({ min: -180, max: 180 }).withMessage('lng must be a valid longitude'),
+  query('radius').optional().isFloat({ min: 0.1, max: 50 }).withMessage('radius must be between 0.1 and 50 km'),
 ];
 
 module.exports = {

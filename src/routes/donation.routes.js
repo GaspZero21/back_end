@@ -4,7 +4,7 @@ const { Router } = require('express');
 const donationController = require('../controllers/donation.controller');
 const { authenticateToken } = require('../middlewares/auth.middleware');
 const { uploadDonation } = require('../middlewares/upload.middleware');
-const { validateCreateDonation, validateUpdateDonation } = require('../validators/donation.validator');
+const { validateCreateDonation, validateUpdateDonation, validateListDonations } = require('../validators/donation.validator');
 
 const router = Router();
 
@@ -19,29 +19,53 @@ const router = Router();
  * @swagger
  * /api/v1/donations:
  *   get:
- *     summary: Get all available donations
+ *     summary: Get all available donations with optional filters
  *     tags: [Donations]
  *     parameters:
  *       - in: query
  *         name: category
- *         schema: { type: string }
+ *         schema:
+ *           type: string
+ *           enum: [fruits_vegetables, dry_goods, cooked_meal, dairy, bakery, other]
  *       - in: query
  *         name: isUrgent
  *         schema: { type: boolean }
  *       - in: query
  *         name: pickupType
- *         schema: { type: string }
+ *         schema:
+ *           type: string
+ *           enum: [home, public_place]
+ *       - in: query
+ *         name: lat
+ *         schema: { type: number }
+ *         description: User latitude for distance filtering
+ *       - in: query
+ *         name: lng
+ *         schema: { type: number }
+ *         description: User longitude for distance filtering
+ *       - in: query
+ *         name: radius
+ *         schema: { type: number }
+ *         description: Search radius in km (0.1 to 50)
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer }
  *     responses:
  *       200:
  *         description: List of available donations
+ *       422:
+ *         description: Validation failed
  */
-router.get('/', donationController.getAllDonations);
+router.get('/', validateListDonations, donationController.getAllDonations);
 
 /**
  * @swagger
  * /api/v1/donations/my:
  *   get:
- *     summary: Get my donations
+ *     summary: Get my donations as donor
  *     tags: [Donations]
  *     security:
  *       - bearerAuth: []
@@ -100,7 +124,7 @@ router.post('/', authenticateToken, uploadDonation, validateCreateDonation, dona
  * @swagger
  * /api/v1/donations/{id}:
  *   put:
- *     summary: Update a donation
+ *     summary: Update my donation
  *     tags: [Donations]
  *     security:
  *       - bearerAuth: []
@@ -121,7 +145,7 @@ router.post('/', authenticateToken, uploadDonation, validateCreateDonation, dona
  *       401:
  *         description: Unauthorized
  *       403:
- *         description: Forbidden
+ *         description: Not your donation
  *       404:
  *         description: Donation not found
  *       422:
@@ -133,7 +157,7 @@ router.put('/:id', authenticateToken, validateUpdateDonation, donationController
  * @swagger
  * /api/v1/donations/{id}/cancel:
  *   patch:
- *     summary: Cancel a donation
+ *     summary: Cancel my donation
  *     tags: [Donations]
  *     security:
  *       - bearerAuth: []
@@ -145,10 +169,12 @@ router.put('/:id', authenticateToken, validateUpdateDonation, donationController
  *     responses:
  *       200:
  *         description: Donation cancelled
+ *       400:
+ *         description: Can only cancel available donations
  *       401:
  *         description: Unauthorized
  *       403:
- *         description: Forbidden
+ *         description: Not your donation
  *       404:
  *         description: Donation not found
  */
@@ -170,10 +196,12 @@ router.patch('/:id/cancel', authenticateToken, donationController.cancelDonation
  *     responses:
  *       200:
  *         description: Donation completed
+ *       400:
+ *         description: Can only complete reserved donations
  *       401:
  *         description: Unauthorized
  *       403:
- *         description: Forbidden
+ *         description: Not your donation
  *       404:
  *         description: Donation not found
  */

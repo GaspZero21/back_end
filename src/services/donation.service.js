@@ -1,6 +1,8 @@
 'use strict';
 
 const {Donation , User} = require('../models');
+const { sequelize } = require('../models');
+const { Op } = require('sequelize');
 const path =  require('path') ;
 
 const DONOR_INCLUDE = {
@@ -32,16 +34,72 @@ async function createDonation(donorId, data ,file){
 
 }
 
-async function getAllDonations(filters={}){
-    const where ={status:'available'};
-    if (filters.category)  where.category = filters.category;
-    if (filters.pickupType) where.pickupType = filters.pickupType;
-    if (filters.isUrgent !== undefined){  where.isUrgent = filters.isUrgent === 'true'|| filters.isUrgent===true ;}
-   
-    const donations = await Donation.findAll({where,include:[DONOR_INCLUDE],order:[['createdAt','DESC']],
+async function getAllDonations(filters = {}) {
+  const { lat, lng, radius, category, pickupType, isUrgent } = filters;
 
-    });
-    return donations;
+  //With distance filtering
+  if (lat && lng && radius) {
+    const haversine = `
+      (6371 * ACOS(
+        COS(RADIANS(:lat)) * COS(RADIANS(latitude)) *
+        COS(RADIANS(longitude) - RADIANS(:lng)) +
+        SIN(RADIANS(:lat)) * SIN(RADIANS(latitude))
+      ))
+    `;
+
+    const where = [`status = 'available'`, `latitude IS NOT NULL`, `longitude IS NOT NULL`];
+    const replacements = { lat: parseFloat(lat), lng: parseFloat(lng), radius: parseFloat(radius) };
+
+    if (category)              where.push(`category = :category`);
+    if (pickupType)            where.push(`pickupType = :pickupType`);
+    if (isUrgent !== undefined) where.push(`isUrgent = :isUrgent`);
+
+    if (category)   replacements.category = category;
+    if (pickupType) replacements.pickupType = pickupType;
+    if (isUrgent !== undefined) replacements.isUrgent = (isUrgent === 'true' || isUrgent === true) ? 1 : 0;
+
+    const donations = await sequelize.query(
+      `SELECT donations.*, 
+              users.id AS donorId_user,
+              users.name AS donor_name,
+              users.avatar AS donor_avatar,
+              users.reputationScore AS donor_reputationScore,
+              users.isFoodSaver AS donor_isFoodSaver,
+              ${haversine} AS distance_km
+       FROM donations
+       JOIN users ON users.id = donations.donorId
+       WHERE ${where.join(' AND ')}
+       HAVING distance_km <= :radius
+       ORDER BY distance_km ASC`,
+      {
+        replacements,
+        type: sequelize.QueryTypes.SELECT,
+      }
+    );
+
+    return donations.map((d) => ({
+      ...d,
+      distance_km: parseFloat(d.distance_km).toFixed(2),
+      donor: {
+        id: d.donorId_user,
+        name: d.donor_name,
+        avatar: d.donor_avatar,
+        reputationScore: d.donor_reputationScore,
+        isFoodSaver: d.donor_isFoodSaver,
+      },
+    }));
+  }
+  //without
+  const where = { status: 'available' };
+  if (category)              where.category = category;
+  if (pickupType)            where.pickupType = pickupType;
+  if (isUrgent !== undefined) where.isUrgent = isUrgent === 'true' || isUrgent === true;
+
+  return Donation.findAll({
+    where,
+    include: [DONOR_INCLUDE],
+    order: [['createdAt', 'DESC']],
+  });
 
 }
  
