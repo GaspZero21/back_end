@@ -9,12 +9,37 @@ const register = async (req, res, next) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Account created successfully',
+      message: 'Account created. Please check your email for the 6-digit verification code.',
+      data: { email: result.email },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const verifyEmail = async (req, res, next) => {
+  try {
+    const result = await authService.verifyEmail(req.body.email, req.body.otp);
+    return res.status(200).json({
+      success: true,
+      message: 'Email verified successfully.',
       data: {
         user: result.user,
         accessToken: result.accessToken,
         refreshToken: result.refreshToken,
       },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const resendVerification = async (req, res, next) => {
+  try {
+    await authService.resendVerification(req.body.email);
+    return res.status(200).json({
+      success: true,
+      message: 'If that email is registered and unverified, a new code has been sent.',
     });
   } catch (err) {
     next(err);
@@ -110,4 +135,4 @@ const resetPassword = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login, refresh, logout, me, forgotPassword, verifyOtp, resetPassword };
+module.exports = { register, login, refresh, logout, me, verifyEmail, resendVerification, forgotPassword, verifyOtp, resetPassword };

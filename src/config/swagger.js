@@ -85,6 +85,21 @@ const options = {
             password: { type: 'string', example: 'NewPassword1', description: 'Min 8 chars, 1 uppercase, 1 number' },
           },
         },
+        AuthResponse: {
+          type: 'object',
+          properties: {
+            success:      { type: 'boolean', example: true },
+            message:      { type: 'string' },
+            data: {
+              type: 'object',
+              properties: {
+                user:         { $ref: '#/components/schemas/UserProfile' },
+                accessToken:  { type: 'string', example: 'eyJhbGci...' },
+                refreshToken: { type: 'string', example: 'eyJhbGci...' },
+              },
+            },
+          },
+        },
         // ─── User ────────────────────────────────────────────
         UserProfile: {
           type: 'object',

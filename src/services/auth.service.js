@@ -2,9 +2,21 @@
 
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
-const { User, Role, PasswordResetToken } = require('../models');
+const { User, Role, PasswordResetToken, EmailVerificationToken } = require('../models');
 const tokenService = require('./token.service');
 const emailService = require('./email.service');
+
+async function _createAndSendVerificationOtp(user) {
+  await EmailVerificationToken.update(
+    { usedAt: new Date() },
+    { where: { userId: user.id, usedAt: null } }
+  );
+  const otp = String(crypto.randomInt(100000, 999999));
+  const tokenHash = crypto.createHash('sha256').update(otp).digest('hex');
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  await EmailVerificationToken.create({ userId: user.id, tokenHash, expiresAt });
+  await emailService.sendEmailVerification(user.email, user.name, otp);
+}
 
 const SALT_ROUNDS = parseInt(process.env.BCRYPT_SALT_ROUNDS, 10) || 12;
 
@@ -29,24 +41,26 @@ function sanitizeUser(user) {
   };
 }
 
-// Register — hash password, assign USER role, return tokens
+// Register — create account, send verification OTP, return no tokens until email verified
 async function register({ name, email, password, phoneNumber }) {
   const existing = await User.unscoped().findOne({ where: { email } });
   if (existing) throw Object.assign(new Error('Email already in use'), { status: 409 });
 
   const hashed = await bcrypt.hash(password, SALT_ROUNDS);
-  const user = await User.create({ name, email, password: hashed, phoneNumber: phoneNumber || null });
+  const user = await User.create({
+    name,
+    email,
+    password: hashed,
+    phoneNumber: phoneNumber || null,
+    isVerified: false,
+  });
 
   const userRole = await Role.findOne({ where: { name: 'USER' } });
   await user.addRole(userRole);
 
-  const userWithRoles = await User.findByPk(user.id, { include: [ROLES_INCLUDE] });
+  await _createAndSendVerificationOtp(user);
 
-  const payload = buildPayload(userWithRoles);
-  const accessToken = tokenService.signAccessToken(payload);
-  const refreshToken = await tokenService.createRefreshToken(user.id);
-
-  return { user: sanitizeUser(userWithRoles), accessToken, refreshToken };
+  return { email: user.email };
 }
 
 // Login — validate credentials, return tokens
@@ -57,6 +71,7 @@ async function login({ email, password }) {
   const valid = await bcrypt.compare(password, user.password);
   if (!valid) throw Object.assign(new Error('Invalid email or password'), { status: 401 });
 
+  if (!user.isVerified) throw Object.assign(new Error('Please verify your email before logging in'), { status: 403 });
   if (user.isBanned) throw Object.assign(new Error('Your account has been banned'), { status: 403 });
   if (!user.isActive) throw Object.assign(new Error('Your account is inactive'), { status: 403 });
 
@@ -86,6 +101,40 @@ async function refresh(incomingToken) {
 // Logout — revoke the provided refresh token
 async function logout(token) {
   await tokenService.revokeRefreshToken(token);
+}
+
+// Verify email — check OTP, mark user as verified, return tokens
+async function verifyEmail(email, otp) {
+  const user = await User.unscoped().findOne({ where: { email }, include: [ROLES_INCLUDE] });
+  if (!user) throw Object.assign(new Error('Invalid or expired code'), { status: 400 });
+
+  if (user.isVerified) throw Object.assign(new Error('Email is already verified'), { status: 409 });
+
+  const tokenHash = crypto.createHash('sha256').update(otp).digest('hex');
+  const record = await EmailVerificationToken.findOne({ where: { tokenHash, userId: user.id, usedAt: null } });
+
+  if (!record || record.expiresAt < new Date()) {
+    throw Object.assign(new Error('Invalid or expired code'), { status: 400 });
+  }
+
+  await user.update({ isVerified: true });
+  await record.update({ usedAt: new Date() });
+
+  const payload = buildPayload(user);
+  const accessToken = tokenService.signAccessToken(payload);
+  const refreshToken = await tokenService.createRefreshToken(user.id);
+
+  return { user: sanitizeUser(user), accessToken, refreshToken };
+}
+
+// Resend verification OTP
+async function resendVerification(email) {
+  const user = await User.unscoped().findOne({ where: { email } });
+  if (!user) return; // Silently return — prevents email enumeration
+
+  if (user.isVerified) throw Object.assign(new Error('Email is already verified'), { status: 409 });
+
+  await _createAndSendVerificationOtp(user);
 }
 
 // Forgot password — generate 6-digit OTP and send via email
@@ -145,4 +194,4 @@ async function resetPassword(email, otp, newPassword) {
   await tokenService.revokeAllUserTokens(user.id);
 }
 
-module.exports = { register, login, refresh, logout, forgotPassword, verifyOtp, resetPassword };
+module.exports = { register, login, refresh, logout, verifyEmail, resendVerification, forgotPassword, verifyOtp, resetPassword };

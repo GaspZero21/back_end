@@ -3,7 +3,7 @@
 const { Router } = require('express');
 const authController = require('../controllers/auth.controller');
 const { authenticateToken } = require('../middlewares/auth.middleware');
-const { validateRegister, validateLogin, validateRefresh, validateForgotPassword, validateVerifyOtp, validateResetPassword } = require('../validators/auth.validator');
+const { validateRegister, validateLogin, validateRefresh, validateVerifyEmail, validateResendVerification, validateForgotPassword, validateVerifyOtp, validateResetPassword } = require('../validators/auth.validator');
 
 const router = Router();
 
@@ -28,17 +28,82 @@ const router = Router();
  *             $ref: '#/components/schemas/RegisterRequest'
  *     responses:
  *       201:
- *         description: Account created successfully
+ *         description: Account created — a 6-digit OTP has been sent to the provided email
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean, example: true }
+ *                 message: { type: string, example: 'Account created. Please check your email for the 6-digit verification code.' }
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     email: { type: string, format: email, example: 'john@example.com' }
+ *       409:
+ *         description: Email already in use
  *       422:
  *         description: Validation failed
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ValidationError'
- *       409:
- *         description: Email already in use
  */
 router.post('/register', validateRegister, authController.register);
+
+/**
+ * @swagger
+ * /api/v1/auth/verify-email:
+ *   post:
+ *     summary: Verify email with the 6-digit OTP sent at registration
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/VerifyOtpRequest'
+ *     responses:
+ *       200:
+ *         description: Email verified — returns access and refresh tokens
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/AuthResponse'
+ *       400:
+ *         description: Invalid or expired code
+ *       409:
+ *         description: Email already verified
+ *       422:
+ *         description: Validation failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ValidationError'
+ */
+router.post('/verify-email', validateVerifyEmail, authController.verifyEmail);
+
+/**
+ * @swagger
+ * /api/v1/auth/resend-verification:
+ *   post:
+ *     summary: Resend email verification OTP (always 200 to prevent enumeration)
+ *     tags: [Auth]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/ForgotPasswordRequest'
+ *     responses:
+ *       200:
+ *         description: Code resent if email is registered and unverified
+ *       409:
+ *         description: Email already verified
+ *       422:
+ *         description: Validation failed
+ */
+router.post('/resend-verification', validateResendVerification, authController.resendVerification);
 
 /**
  * @swagger

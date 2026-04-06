@@ -7,6 +7,7 @@ const UserRole = require('./UserRole');
 const RefreshToken = require('./RefreshToken');
 const UserPreference = require('./UserPreference');
 const PasswordResetToken = require('./PasswordResetToken');
+const EmailVerificationToken = require('./EmailVerificationToken');
 const Donation = require('./Donation');
 const Reservation = require('./Reservation');
 const Notification = require('./Notification');
@@ -26,6 +27,9 @@ UserPreference.belongsTo(User, { foreignKey: 'userId' });
 
 User.hasMany(PasswordResetToken, { foreignKey: 'userId', as: 'passwordResetTokens', onDelete: 'CASCADE' });
 PasswordResetToken.belongsTo(User, { foreignKey: 'userId' });
+
+User.hasMany(EmailVerificationToken, { foreignKey: 'userId', as: 'emailVerificationTokens', onDelete: 'CASCADE' });
+EmailVerificationToken.belongsTo(User, { foreignKey: 'userId' });
 
 User.hasMany(Donation, { foreignKey: 'donorId', as: 'donations', onDelete: 'CASCADE' });
 Donation.belongsTo(User, { foreignKey: 'donorId', as: 'donor' });
@@ -64,4 +68,4 @@ async function seedRoles() {
   }
 }
 
-module.exports = { sequelize, User, Role, UserRole, RefreshToken, UserPreference, PasswordResetToken, Donation, Reservation, Notification, Conversation, Message, MessageReport, seedRoles };
+module.exports = { sequelize, User, Role, UserRole, RefreshToken, UserPreference, PasswordResetToken, EmailVerificationToken, Donation, Reservation, Notification, Conversation, Message, MessageReport, seedRoles };
