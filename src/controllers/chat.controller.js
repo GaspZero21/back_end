@@ -17,7 +17,10 @@ const sendMessage = async (req, res, next) => {
       req.user.sub,
       req.body.content
     );
-    return res.status(201).json({ success: true, message: 'Message sent', data: { message } });
+    const responseMessage = message.isFlagged
+      ? 'Your message was flagged and is under review'
+      : 'Message sent';
+    return res.status(201).json({ success: true, message: responseMessage, data: { message } });
   } catch (err) { next(err); }
 };
 
