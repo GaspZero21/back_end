@@ -5,7 +5,7 @@ const { Op } = require('sequelize');
 const { Donation } = require('../models');
 
 const startDonationExpiryJob = () => {
-  cron.schedule('* * * * *', async () => {
+  cron.schedule('*/30 * * * *', async () => {
     try {
       const result = await Donation.update(
         { status: 'expired' },
