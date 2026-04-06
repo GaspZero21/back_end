@@ -51,6 +51,9 @@ app.use('/api/v1/reservations', reservationRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/chat', chatRoutes);
 
+// ─── Cron Jobs ─────────────────────────────────────────────
+require('./scripts/expireDonations');
+
 // ─── Error Handling ────────────────────────────────────────
 app.use(notFound);
 app.use(errorHandler);
