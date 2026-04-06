@@ -2,6 +2,7 @@
 
 const { Conversation, Message, MessageReport, User, Reservation, Donation } = require('../models');
 const notificationService = require('./notification.service');
+const moderationService = require('./moderation.service');
 const { emitNewMessage } = require('../socket');
 
 const SENDER_ATTRIBUTES = ['id', 'name'];
@@ -77,10 +78,14 @@ async function sendMessage(reservationId, senderId, content) {
     throw Object.assign(new Error('This chat is no longer active'), { status: 403 });
   }
 
+  const { flagged } = moderationService.check(content);
+
   const message = await Message.create({
     conversationId: conversation.id,
     senderId,
     content,
+    isVisible: !flagged,
+    isFlagged: flagged,
   });
 
   // Reload with sender info
