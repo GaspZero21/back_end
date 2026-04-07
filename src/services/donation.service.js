@@ -37,12 +37,36 @@ async function getAllDonations(filters={}){
     if (filters.category)  where.category = filters.category;
     if (filters.pickupType) where.pickupType = filters.pickupType;
     if (filters.isUrgent !== undefined){  where.isUrgent = filters.isUrgent === 'true'|| filters.isUrgent===true ;}
-   
-    const donations = await Donation.findAll({where,include:[DONOR_INCLUDE],order:[['createdAt','DESC']],
 
-    });
+    const donations = await Donation.findAll({where,include:[DONOR_INCLUDE],order:[['createdAt','DESC']]});
     return donations;
+}
 
+async function getAllDonationsWithStatus(filters = {}) {
+    const where = {};
+    const VALID_STATUSES = ['available', 'reserved', 'completed', 'expired', 'cancelled'];
+
+    if (filters.status && VALID_STATUSES.includes(filters.status)) where.status = filters.status;
+    if (filters.category) where.category = filters.category;
+    if (filters.pickupType) where.pickupType = filters.pickupType;
+    if (filters.isUrgent !== undefined) where.isUrgent = filters.isUrgent === 'true' || filters.isUrgent === true;
+
+    const p = parseInt(filters.page, 10) || 1;
+    const l = parseInt(filters.limit, 10) || 20;
+    const offset = (p - 1) * l;
+
+    const { count, rows } = await Donation.findAndCountAll({
+        where,
+        include: [DONOR_INCLUDE],
+        order: [['createdAt', 'DESC']],
+        limit: l,
+        offset,
+    });
+
+    return {
+        donations: rows,
+        pagination: { total: count, page: p, limit: l, totalPages: Math.ceil(count / l) },
+    };
 }
  
 //when the user click on the donation to see details
@@ -101,4 +125,4 @@ async function completeDonation(id,donorId){
     return {message:'Donation completed successfully'};
 }
 
-module.exports={createDonation,getAllDonations,getDonationById,getMyDonations,updateDonation,cancelDonation,completeDonation};
+module.exports={createDonation,getAllDonations,getAllDonationsWithStatus,getDonationById,getMyDonations,updateDonation,cancelDonation,completeDonation};
