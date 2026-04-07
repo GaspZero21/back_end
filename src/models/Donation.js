@@ -52,7 +52,7 @@ const Donation = sequelize.define(
     },
     expiresAt: {
       type: DataTypes.DATE,
-      allowNull: false,
+      allowNull: true,
     },
     status: {
       type: DataTypes.ENUM(
