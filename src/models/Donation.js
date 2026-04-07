@@ -1,10 +1,10 @@
-'use strict';
+"use strict";
 
-const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database');
+const { DataTypes } = require("sequelize");
+const sequelize = require("../config/database");
 
 const Donation = sequelize.define(
-  'Donation',
+  "Donation",
   {
     id: {
       type: DataTypes.UUID,
@@ -29,7 +29,14 @@ const Donation = sequelize.define(
       allowNull: true,
     },
     category: {
-      type: DataTypes.ENUM('fruits_vegetables', 'dry_goods', 'cooked_meal', 'dairy', 'bakery', 'other'),
+      type: DataTypes.ENUM(
+        "fruits_vegetables",
+        "dry_goods",
+        "cooked_meal",
+        "dairy",
+        "bakery",
+        "other"
+      ),
       allowNull: false,
     },
     quantity: {
@@ -45,23 +52,29 @@ const Donation = sequelize.define(
     },
     expiresAt: {
       type: DataTypes.DATE,
-      allowNull: true,
+      allowNull: false,
     },
     status: {
-      type: DataTypes.ENUM('available', 'reserved', 'completed', 'expired', 'cancelled'),
+      type: DataTypes.ENUM(
+        "available",
+        "reserved",
+        "completed",
+        "expired",
+        "cancelled"
+      ),
       allowNull: false,
-      defaultValue: 'available',
+      defaultValue: "available",
     },
     photoUrl: {
       type: DataTypes.STRING(500),
-      allowNull: false,  // ← your version — photo is required
+      allowNull: false, // ← your version — photo is required
     },
     pickupAddress: {
       type: DataTypes.STRING(255),
       allowNull: false,
     },
     pickupType: {
-      type: DataTypes.ENUM('home', 'public_place'),
+      type: DataTypes.ENUM("home", "public_place"),
       allowNull: false,
     },
     latitude: {
@@ -86,7 +99,7 @@ const Donation = sequelize.define(
     },
   },
   {
-    tableName: 'donations',
+    tableName: "donations",
     timestamps: true,
   }
 );
