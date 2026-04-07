@@ -187,6 +187,32 @@ async function getReservation(reservationId, userId) {
   return reservation;
 }
 
+/**
+ * Admin: list all reservations with optional status filter and pagination.
+ */
+async function getAllReservations({ status, page = 1, limit = 20 } = {}) {
+  const VALID_STATUSES = ['pending', 'confirmed', 'cancelled', 'completed', 'expired'];
+  const where = {};
+  if (status && VALID_STATUSES.includes(status)) where.status = status;
+
+  const p = parseInt(page, 10) || 1;
+  const l = parseInt(limit, 10) || 20;
+  const offset = (p - 1) * l;
+
+  const { count, rows } = await Reservation.findAndCountAll({
+    where,
+    include: INCLUDE_FULL,
+    order: [['createdAt', 'DESC']],
+    limit: l,
+    offset,
+  });
+
+  return {
+    reservations: rows,
+    pagination: { total: count, page: p, limit: l, totalPages: Math.ceil(count / l) },
+  };
+}
+
 module.exports = {
   requestReservation,
   confirmReservation,
@@ -194,4 +220,5 @@ module.exports = {
   completeReservation,
   getMyReservations,
   getReservation,
+  getAllReservations,
 };
