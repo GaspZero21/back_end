@@ -15,7 +15,7 @@ async function createDonation(donorId, data ,file){
     if (!file){
         throw Object.assign(new Error('photo is required'),{status:400});
     }
-    const photoUrl = `uploads/donations/${file.filename}`;
+    const photoUrl = file.path;
     const donation = await Donation.create({
         donorId,
         title:data.title,

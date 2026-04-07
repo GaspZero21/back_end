@@ -37,7 +37,7 @@ const updateAvatar = async (req, res, next) => {
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'no file uploaded' });
     }
-    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    const avatarUrl = req.file.path;
     const result = await userService.updateAvatar(req.user.sub, avatarUrl);
     return res.status(200).json({ success: true, message: 'avatar updated', data: result });
   } catch (err) {
