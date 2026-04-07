@@ -198,4 +198,35 @@ router.patch('/:id/cancel', validateCancelReservation, reservationController.can
  */
 router.patch('/:id/complete', authorizeRoles('DONATOR', 'ADMIN'), reservationController.complete);
 
+/**
+ * @swagger
+ * /api/v1/reservations/admin/all:
+ *   get:
+ *     summary: Get all reservations with any status (ADMIN only)
+ *     tags: [Reservations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [pending, confirmed, cancelled, completed, expired]
+ *         description: Filter by status (omit to get all)
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, default: 20 }
+ *     responses:
+ *       200:
+ *         description: All reservations with pagination
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden — ADMIN role required
+ */
+router.get('/admin/all', authorizeRoles('ADMIN'), reservationController.adminList);
+
 module.exports = router;

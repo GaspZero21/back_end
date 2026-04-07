@@ -64,6 +64,46 @@ router.get('/', validateListDonations, donationController.getAllDonations);
 
 /**
  * @swagger
+ * /api/v1/donations/all:
+ *   get:
+ *     summary: Get all donations regardless of status (ADMIN only)
+ *     tags: [Donations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [available, reserved, completed, expired, cancelled]
+ *         description: Filter by status (omit to get all)
+ *       - in: query
+ *         name: category
+ *         schema: { type: string }
+ *       - in: query
+ *         name: pickupType
+ *         schema: { type: string }
+ *       - in: query
+ *         name: isUrgent
+ *         schema: { type: boolean }
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, default: 20 }
+ *     responses:
+ *       200:
+ *         description: All donations with pagination
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden — ADMIN role required
+ */
+router.get('/all', authenticateToken, authorizeRoles('ADMIN'), donationController.getAllDonationsWithStatus);
+
+/**
+ * @swagger
  * /api/v1/donations/my:
  *   get:
  *     summary: Get my donations as donor

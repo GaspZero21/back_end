@@ -45,4 +45,12 @@ const complete = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { create, list, getOne, confirm, cancel, complete };
+const adminList = async (req, res, next) => {
+  try {
+    const { status, page, limit } = req.query;
+    const result = await reservationService.getAllReservations({ status, page, limit });
+    return res.status(200).json({ success: true, data: result });
+  } catch (err) { next(err); }
+};
+
+module.exports = { create, list, getOne, confirm, cancel, complete, adminList };

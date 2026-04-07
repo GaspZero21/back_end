@@ -15,6 +15,15 @@ const createDonation = async(req , res , next)=>{
 };
 
 
+const getAllDonationsWithStatus = async(req,res,next)=>{
+    try{
+        const result = await donationService.getAllDonationsWithStatus(req.query);
+        return res.status(200).json({success:true,data:result});
+    }catch(err){
+        next(err);
+    }
+};
+
 const getAllDonations = async(req,res,next)=>{
     try{
         const donations = await donationService.getAllDonations(req.query);
@@ -76,6 +85,7 @@ const completeDonation = async(req,res,next)=>{
 module.exports ={
     createDonation,
     getAllDonations,
+    getAllDonationsWithStatus,
     getDonationById,
     getMyDonations,
     updateDonation,

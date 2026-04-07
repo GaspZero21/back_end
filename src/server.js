@@ -1,31 +1,31 @@
-'use strict';
+"use strict";
 
-require('dotenv').config();
+require("dotenv").config();
 
-const http = require('http');
-const app = require('./app');
-const { sequelize, seedRoles } = require('./models');
-const { startReservationJob } = require('./jobs/reservation.job');
-const { init: initSocket } = require('./socket');
-const { startDonationExpiryJob } = require('./scripts/expireDonations');
+const http = require("http");
+const app = require("./app");
+const { sequelize, seedRoles } = require("./models");
+const { startReservationJob } = require("./jobs/reservation.job");
+const { init: initSocket } = require("./socket");
+// const { startDonationExpiryJob } = require('./scripts/expireDonations');
 
 const PORT = parseInt(process.env.PORT, 10) || 5000;
 
 const start = async () => {
   try {
     await sequelize.authenticate();
-    console.log('[DB] MySQL connection established');
+    console.log("[DB] MySQL connection established");
 
     // alter: true only in local development — never in production
-    const isDev = process.env.NODE_ENV === 'development';
+    const isDev = process.env.NODE_ENV === "development";
     await sequelize.sync({ alter: isDev });
-    console.log('[DB] Models synced');
+    console.log("[DB] Models synced");
 
     await seedRoles();
-    console.log('[DB] Roles seeded');
+    console.log("[DB] Roles seeded");
 
     startReservationJob();
-    startDonationExpiryJob();
+    // startDonationExpiryJob();
 
     // ─── Create HTTP server and attach Socket.io ───────────
     const httpServer = http.createServer(app);
@@ -36,7 +36,7 @@ const start = async () => {
       console.log(`[Server] Environment: ${process.env.NODE_ENV}`);
     });
   } catch (err) {
-    console.error('[Server] Failed to start:', err.message);
+    console.error("[Server] Failed to start:", err.message);
     process.exit(1);
   }
 };
