@@ -14,23 +14,27 @@ cloudinary.config({
 
 // ─── File filter ───────────────────────────────────────────
 const fileFilter = (req, file, cb) => {
-  const allowedMimes = [
-    'image/jpeg',
-    'image/jpg',
-    'image/png',
-    'image/webp',
-    'application/octet-stream', // Flutter sends this
-  ];
-  const allowedExts = /jpeg|jpg|png|webp/;
-  const validExt = allowedExts.test(path.extname(file.originalname).toLowerCase());
+  const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/octet-stream'];
+  const allowedExts  = /jpeg|jpg|png|webp/;
+  const validExt  = allowedExts.test(path.extname(file.originalname).toLowerCase());
   const validMime = allowedMimes.includes(file.mimetype);
 
-  if (validExt && validMime) return cb(null, true);
-  cb(new Error('Only jpg, jpeg, png and webp images are allowed'));
+  if (validExt && validMime) {
+    cb(null, true);
+  } else {
+    cb(new Error('Only images are allowed (jpeg, jpg, png, webp)'));
+  }
 };
 
-// ─── Memory storage ────────────────────────────────────────
-const storage = multer.memoryStorage();
+// ─── Avatar storage ────────────────────────────────────────
+const avatarStorage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: 'gaspzero/avatars',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+    transformation: [{ width: 400, height: 400, crop: 'fill' }],
+  },
+});
 
 // ─── Helper — upload buffer to Cloudinary ─────────────────
 const uploadToCloudinary = (buffer, options) => {
@@ -73,7 +77,15 @@ const uploadAvatar = (req, res, next) => {
   });
 };
 
-// ─── Donation photo upload ─────────────────────────────────
+// ─── Donation photo storage ─────────────────────────────────
+const donationStorage = new CloudinaryStorage({
+  cloudinary,
+  params: {
+    folder: 'gaspzero/donations',
+    allowed_formats: ['jpg', 'jpeg', 'png', 'webp'],
+  },
+});
+
 const uploadDonationRaw = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
@@ -102,4 +114,4 @@ const uploadDonation = (req, res, next) => {
   });
 };
 
-module.exports = { uploadAvatar, uploadDonation };
+module.exports = { uploadAvatar, uploadAvatarRaw, uploadDonation, uploadDonationRaw };
