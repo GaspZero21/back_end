@@ -232,4 +232,37 @@ router.post('/users/:id/promote', ...guard, adminController.promoteToFoodSaver);
  */
 router.patch('/users/:id/status', ...guard, adminController.updateUserStatus);
 
+/**
+ * @swagger
+ * /api/v1/admin/donations/{id}/visibility:
+ *   patch:
+ *     summary: Hide or unhide a donation
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [isHidden]
+ *             properties:
+ *               isHidden:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: Donation visibility updated
+ *       400:
+ *         description: Invalid request body
+ *       404:
+ *         description: Donation not found
+ */
+router.patch('/donations/:id/visibility', ...guard, adminController.setDonationVisibility);
+
 module.exports = router;

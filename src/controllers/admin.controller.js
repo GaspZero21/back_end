@@ -2,6 +2,7 @@
 
 const adminService = require('../services/admin.service');
 const roleService = require('../services/role.service');
+const donationService = require('../services/donation.service');
 
 const listUsers = async (req, res, next) => {
   try {
@@ -87,4 +88,18 @@ const revokeRole = async (req, res, next) => {
   }
 };
 
-module.exports = { listUsers, getUser, createUser, deleteUser, promoteToFoodSaver, updateUserStatus, assignRole, revokeRole };
+const setDonationVisibility = async (req, res, next) => {
+  try {
+    const { isHidden } = req.body;
+    if (typeof isHidden !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'isHidden must be a boolean' });
+    }
+    const donation = await donationService.setDonationVisibility(req.params.id, isHidden);
+    const message = isHidden ? 'Donation hidden' : 'Donation made visible';
+    return res.status(200).json({ success: true, message, data: { donation } });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { listUsers, getUser, createUser, deleteUser, promoteToFoodSaver, updateUserStatus, assignRole, revokeRole, setDonationVisibility };
