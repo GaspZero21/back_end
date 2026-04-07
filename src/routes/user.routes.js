@@ -3,6 +3,7 @@
 const { Router } = require('express');
 const userController = require('../controllers/user.controller');
 const { authenticateToken } = require('../middlewares/auth.middleware');
+const { uploadAvatar } = require('../middlewares/upload.middleware');
 
 const router = Router();
 
@@ -50,6 +51,35 @@ router.get('/me', authenticateToken, userController.getMe);
  *         description: Unauthorized
  */
 router.patch('/me', authenticateToken, userController.updateProfile);
+
+/**
+ * @swagger
+ * /api/v1/users/me/avatar:
+ *   patch:
+ *     summary: Upload a new avatar image
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [avatar]
+ *             properties:
+ *               avatar:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Avatar updated — returns new avatar URL
+ *       400:
+ *         description: No file uploaded or invalid file type
+ *       401:
+ *         description: Unauthorized
+ */
+router.patch('/me/avatar', authenticateToken, uploadAvatar, userController.updateAvatar);
 
 /**
  * @swagger
