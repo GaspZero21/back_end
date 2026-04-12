@@ -45,7 +45,7 @@ async function getAllDonations(filters = {}) {
       ))
     `;
 
-        const whereClauses = [`status = 'available'`, `latitude IS NOT NULL`, `longitude IS NOT NULL`];
+        const whereClauses = [`status = 'available'`, `isHidden = 0`, `latitude IS NOT NULL`, `longitude IS NOT NULL`];
         const replacements = { lat: parseFloat(lat), lng: parseFloat(lng), radius: parseFloat(radius) };
 
         if (category) { whereClauses.push(`category = :category`); replacements.category = category; }
@@ -85,7 +85,7 @@ async function getAllDonations(filters = {}) {
     }
 
     // Without distance filtering
-    const where = { status: 'available' };
+    const where = { status: 'available', isHidden: false };
     if (category) where.category = category;
     if (pickupType) where.pickupType = pickupType;
     if (isUrgent !== undefined) where.isUrgent = isUrgent === 'true' || isUrgent === true;
@@ -124,8 +124,10 @@ async function getAllDonationsWithStatus(filters = {}) {
     };
 }
 
-async function getDonationById(id) {
-    const donation = await Donation.findByPk(id, { include: [DONOR_INCLUDE] });
+async function getDonationById(id, { admin = false } = {}) {
+    const where = { id };
+    if (!admin) where.isHidden = false;
+    const donation = await Donation.findOne({ where, include: [DONOR_INCLUDE] });
     if (!donation) throw Object.assign(new Error('Donation not found'), { status: 404 });
     return donation;
 }
@@ -176,4 +178,11 @@ async function completeDonation(id, donorId) {
     return { message: 'Donation completed successfully' };
 }
 
-module.exports = { createDonation, getAllDonations, getAllDonationsWithStatus, getDonationById, getMyDonations, updateDonation, cancelDonation, completeDonation };
+async function setDonationVisibility(id, isHidden) {
+    const donation = await Donation.findByPk(id);
+    if (!donation) throw Object.assign(new Error('Donation not found'), { status: 404 });
+    await donation.update({ isHidden });
+    return Donation.findByPk(id, { include: [DONOR_INCLUDE] });
+}
+
+module.exports = { createDonation, getAllDonations, getAllDonationsWithStatus, getDonationById, getMyDonations, updateDonation, cancelDonation, completeDonation, setDonationVisibility };

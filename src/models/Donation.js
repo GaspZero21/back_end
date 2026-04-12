@@ -97,6 +97,10 @@ const Donation = sequelize.define(
       type: DataTypes.DATE,
       allowNull: true,
     },
+    isHidden: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false,
+    },
   },
   {
     tableName: "donations",

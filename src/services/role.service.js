@@ -1,6 +1,7 @@
 'use strict';
 
-const { User, Role } = require('../models');
+const { User, Role, Donation } = require('../models');
+const { Op } = require('sequelize');
 const tokenService = require('./token.service');
 
 // Only these two roles are self-assignable by users
@@ -94,6 +95,14 @@ async function updateUserStatus(targetUserId, { isActive, isBanned }) {
   // Revoke all sessions if account is restricted
   if (isBanned === true || isActive === false) {
     await tokenService.revokeAllUserTokens(targetUserId);
+  }
+
+  // Cancel all active donations when user is banned
+  if (isBanned === true) {
+    await Donation.update(
+      { status: 'cancelled' },
+      { where: { donorId: targetUserId, status: { [Op.in]: ['available', 'reserved'] } } }
+    );
   }
 
   return User.findByPk(targetUserId);
