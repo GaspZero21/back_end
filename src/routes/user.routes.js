@@ -192,5 +192,55 @@ router.get('/:id', userController.getPublicProfile);
  *         description: User not found
  */
 router.get('/:id/reputation', userController.getReputation);
+/**
+ * @swagger
+ * /api/v1/users/me/fcm-token:
+ *   patch:
+ *     summary: Update FCM token for push notifications
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/FcmTokenRequest'
+ *     responses:
+ *       200:
+ *         description: FCM token updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/SuccessResponse'
+ *       400:
+ *         description: fcmToken is required
+ *       401:
+ *         description: Unauthorized
+ */
+router.patch('/me/fcm-token', authenticateToken, userController.updateFcmToken);
+/**
+ * @swagger
+ * /api/v1/users/me/location:
+ *   patch:
+ *     summary: Update user location for nearby notifications
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/LocationRequest'
+ *     responses:
+ *       200:
+ *         description: Location updated
+ *       400:
+ *         description: latitude and longitude required
+ *       401:
+ *         description: Unauthorized
+ */
+router.patch('/me/location', authenticateToken, userController.updateLocation);
 
 module.exports = router;

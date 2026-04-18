@@ -10,3 +10,4 @@ uploads/avatars/*
 uploads/donations/*
 !uploads/avatars/.gitkeep
 !uploads/donations/.gitkeep
+src/config/secretKey.json

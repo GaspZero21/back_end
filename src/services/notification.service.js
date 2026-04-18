@@ -1,12 +1,17 @@
 'use strict';
 
-const { Notification } = require('../models');
-
+const { Notification,User } = require('../models');
+const { sendPushNotification } = require('./fcm.service');
 /**
  * Create a notification for a single user.
  */
 async function notify(userId, type, title, message, metadata = null) {
-  return Notification.create({ userId, type, title, message, metadata });
+ const notification =await Notification.create({message, title, type, userId, metadata });
+ const user = await User.findByPk(userId, {attributes:['fcmToken']});
+ if(user && user.fcmToken){
+  await sendPushNotification(user.fcmToken,title,message,{type,notification: notification.id,...metadata});
+ }
+ return notification;
 }
 
 /**
