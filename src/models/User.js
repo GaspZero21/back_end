@@ -84,6 +84,21 @@ const User = sequelize.define(
       allowNull: false,
       defaultValue: false,
     },
+    fcmToken:{
+      type: DataTypes.STRING(500),
+      allowNull: true,
+      defaultValue: null,
+    },
+    latitude:{
+      type:DataTypes.DECIMAL(10,8),
+      allowNull:true,
+      defaultValue:null,
+    },
+    longitude:{
+      type:DataTypes.DECIMAL(11,8),
+      allowNull:true,
+      defaultValue:null,
+    },
   },
   {
     tableName: 'users',

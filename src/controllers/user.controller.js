@@ -3,6 +3,7 @@
 const userService = require('../services/user.service');
 const roleService = require('../services/role.service');
 const tokenService = require('../services/token.service');
+const { User } = require('../models');
 
 const getMe = async (req, res, next) => {
   try {
@@ -107,5 +108,38 @@ const removeRole = async (req, res, next) => {
     next(err);
   }
 };
+const updateFcmToken = async (req, res, next) => {
+  try {
+    const fcmToken = req.body?.fcmToken; 
+    if (!fcmToken) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'fcmToken is required' 
+      });
+    }
+    const user = await User.findByPk(req.user.sub);
+    await user.update({ fcmToken });
+    return res.status(200).json({ 
+      success: true, 
+        message: 'FCM token updated' 
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+const updateLocation = async(req,res,next)=>{
+try{
+  const {latitude,longitude} = req.body;
+  if(!latitude || !longitude){
+    return res.status(400).json({success:false,message:'latitude and longitude are required'});
+  }
+  const user = await User.findByPk(req.user.sub);
+  await user.update({latitude:parseFloat(latitude),longitude:parseFloat(longitude)});
+  return res.status(200).json({success:true,message:'Location updated'});
+}catch(err){
+  next(err);
+}
 
-module.exports = { getMe, getPublicProfile, updateProfile, updateAvatar, updatePreferences, getReputation, addRole, removeRole };
+};
+
+module.exports = { getMe, getPublicProfile, updateProfile, updateAvatar, updatePreferences, getReputation, addRole, removeRole, updateFcmToken,updateLocation };

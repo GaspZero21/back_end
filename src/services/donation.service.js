@@ -3,7 +3,7 @@
 const { Donation, User } = require('../models');
 const { sequelize } = require('../models');
 const path = require('path');
-
+const { notifyNearbyAndMatchingUsers } = require('./smartNotification.service');
 const DONOR_INCLUDE = {
     model: User,
     as: 'donor',
@@ -29,6 +29,8 @@ async function createDonation(donorId, data, file) {
         longitude: data.longitude,
         photoUrl,
     });
+    notifyNearbyAndMatchingUsers(donation).catch((err) => {
+        console.error('Error in smart notification:', err);});
     return Donation.findByPk(donation.id, { include: [DONOR_INCLUDE] });
 }
 

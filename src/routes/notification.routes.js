@@ -99,4 +99,5 @@ router.patch('/read-all', notificationController.markAllRead);
  */
 router.patch('/:id/read', notificationController.markRead);
 
+
 module.exports = router;

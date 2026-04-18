@@ -442,7 +442,30 @@ DonationResponse: {
       },
     },
   },
-},},
+},
+// ─── FCM ─────────────────────────────────────────────────
+FcmTokenRequest: {
+  type: 'object',
+  required: ['fcmToken'],
+  properties: {
+    fcmToken: {
+      type: 'string',
+      example: 'dGhpcyBpcyBhIHNhbXBsZSBmY20gdG9rZW4...',
+      description: 'Firebase Cloud Messaging device token from Flutter',
+    },
+  },
+},
+// ─── smart notification ─────────────────────────────────────────────────
+LocationRequest: {
+  type: 'object',
+  required: ['latitude', 'longitude'],
+  properties: {
+    latitude: { type: 'number', example: 36.1911 },
+    longitude: { type: 'number', example: 5.4156 },
+  },
+},
+
+},
     },
   },
   apis: ['./src/routes/*.js'],
