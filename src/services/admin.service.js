@@ -57,13 +57,17 @@ async function getUser(userId) {
 }
 
 // Admin creates a user account directly
-async function createUser({ name, email, password, role = 'USER' }) {
+async function createUser({ name, email, password, role = 'USER' }, callerRoles = []) {
   const existing = await User.unscoped().findOne({ where: { email } });
   if (existing) throw Object.assign(new Error('Email already in use'), { status: 409 });
 
   const validRoles = Role.NAMES;
   if (!validRoles.includes(role)) {
     throw Object.assign(new Error(`Invalid role. Must be one of: ${validRoles.join(', ')}`), { status: 400 });
+  }
+
+  if (['ADMIN', 'SUPER_ADMIN'].includes(role) && !callerRoles.includes('SUPER_ADMIN')) {
+    throw Object.assign(new Error('Only a Super Admin can create Admin or Super Admin accounts'), { status: 403 });
   }
 
   const hashed = await bcrypt.hash(password, SALT_ROUNDS);

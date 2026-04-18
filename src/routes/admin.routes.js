@@ -6,7 +6,8 @@ const { authenticateToken } = require('../middlewares/auth.middleware');
 const { authorizeRoles } = require('../middlewares/rbac.middleware');
 
 const router = Router();
-const guard = [authenticateToken, authorizeRoles('ADMIN')];
+const guard = [authenticateToken, authorizeRoles('ADMIN', 'SUPER_ADMIN')];
+const superGuard = [authenticateToken, authorizeRoles('SUPER_ADMIN')];
 
 /**
  * @swagger
@@ -64,7 +65,7 @@ router.get('/users', ...guard, adminController.listUsers);
  *       403:
  *         description: Admin role required
  */
-router.post('/users', ...guard, adminController.createUser);
+router.post('/users', ...superGuard, adminController.createUser);
 
 /**
  * @swagger
@@ -114,7 +115,7 @@ router.get('/users/:id', ...guard, adminController.getUser);
  *       403:
  *         description: Admin role required
  */
-router.delete('/users/:id', ...guard, adminController.deleteUser);
+router.delete('/users/:id', ...superGuard, adminController.deleteUser);
 
 /**
  * @swagger
@@ -147,7 +148,7 @@ router.delete('/users/:id', ...guard, adminController.deleteUser);
  *       403:
  *         description: Admin role required
  */
-router.post('/users/:id/roles', ...guard, adminController.assignRole);
+router.post('/users/:id/roles', ...superGuard, adminController.assignRole);
 
 /**
  * @swagger
@@ -178,7 +179,7 @@ router.post('/users/:id/roles', ...guard, adminController.assignRole);
  *       401:
  *         description: Unauthorized
  */
-router.delete('/users/:id/roles', ...guard, adminController.revokeRole);
+router.delete('/users/:id/roles', ...superGuard, adminController.revokeRole);
 
 /**
  * @swagger

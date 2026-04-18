@@ -27,7 +27,7 @@ const getUser = async (req, res, next) => {
 const createUser = async (req, res, next) => {
   try {
     const { name, email, password, role } = req.body;
-    const user = await adminService.createUser({ name, email, password, role });
+    const user = await adminService.createUser({ name, email, password, role }, req.user.roles);
     return res.status(201).json({ success: true, message: 'User created', data: { user } });
   } catch (err) {
     next(err);
