@@ -57,6 +57,21 @@ const router = Router();
  *     responses:
  *       200:
  *         description: List of available donations
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   markerColor:
+ *                     type: string
+ *                     enum: [green, orange, red]
+ *                     description: >
+ *                       Map marker color based on urgency and category.
+ *                       red = urgent or cooked_meal/dairy,
+ *                       orange = dry_goods,
+ *                       green = fruits_vegetables/bakery/other (non-urgent)
  *       422:
  *         description: Validation failed
  */

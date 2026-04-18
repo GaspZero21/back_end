@@ -10,6 +10,15 @@ const DONOR_INCLUDE = {
     attributes: ['id', 'name', 'avatar', 'reputationScore', 'isFoodSaver'],
 };
 
+const RED_CATEGORIES = ['cooked_meal', 'dairy'];
+const ORANGE_CATEGORIES = ['dry_goods'];
+
+function getMarkerColor(category, isUrgent) {
+    if (isUrgent || RED_CATEGORIES.includes(category)) return 'red';
+    if (ORANGE_CATEGORIES.includes(category)) return 'orange';
+    return 'green';
+}
+
 async function createDonation(donorId, data, file) {
     if (!file) {
         throw Object.assign(new Error('photo is required'), { status: 400 });
@@ -76,6 +85,7 @@ async function getAllDonations(filters = {}) {
         return donations.map((d) => ({
             ...d,
             distance_km: parseFloat(d.distance_km).toFixed(2),
+            markerColor: getMarkerColor(d.category, d.isUrgent),
             donor: {
                 id: d.donorId_user,
                 name: d.donor_name,
@@ -92,11 +102,15 @@ async function getAllDonations(filters = {}) {
     if (pickupType) where.pickupType = pickupType;
     if (isUrgent !== undefined) where.isUrgent = isUrgent === 'true' || isUrgent === true;
 
-    return Donation.findAll({
+    const donations = await Donation.findAll({
         where,
         include: [DONOR_INCLUDE],
         order: [['createdAt', 'DESC']],
     });
+    return donations.map((d) => ({
+        ...d.toJSON(),
+        markerColor: getMarkerColor(d.category, d.isUrgent),
+    }));
 }
 
 async function getAllDonationsWithStatus(filters = {}) {
