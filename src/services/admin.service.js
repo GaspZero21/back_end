@@ -71,7 +71,7 @@ async function createUser({ name, email, password, role = 'USER' }, callerRoles 
   }
 
   const hashed = await bcrypt.hash(password, SALT_ROUNDS);
-  const user = await User.create({ name, email, password: hashed });
+  const user = await User.create({ name, email, password: hashed, isVerified: true });
 
   // Always assign USER role first
   const userRole = await Role.findOne({ where: { name: 'USER' } });
