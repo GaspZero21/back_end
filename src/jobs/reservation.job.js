@@ -39,7 +39,7 @@ async function expireReservations() {
 
       console.log(`[Job] Reservation ${reservation.id} expired — donation ${reservation.donationId} back to available`);
     } catch (err) {
-      console.error(`[Job] Failed to expire reservation ${reservation.id}:`, err.message);
+      console.error(`[Job] Failed to expire reservation ${reservation.id}:`, err.stack || err.message || err);
     }
   }
 }
@@ -53,7 +53,7 @@ function startReservationJob() {
     try {
       await expireReservations();
     } catch (err) {
-      console.error('[Job] reservation.job error:', err.message);
+      console.error('[Job] reservation.job error:', err.stack || err.message || err);
     }
   });
 
