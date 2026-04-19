@@ -14,6 +14,7 @@ const Notification = require('./Notification');
 const Conversation = require('./Conversation');
 const Message = require('./Message');
 const MessageReport = require('./MessageReport');
+const UserBadge = require('./UserBadge');
 
 // ─── Associations ──────────────────────────────────────────
 User.hasMany(RefreshToken, { foreignKey: 'userId', as: 'refreshTokens', onDelete: 'CASCADE' });
@@ -61,6 +62,9 @@ MessageReport.belongsTo(Message, { foreignKey: 'messageId', as: 'message' });
 User.hasMany(MessageReport, { foreignKey: 'reporterId', as: 'messageReports' });
 MessageReport.belongsTo(User, { foreignKey: 'reporterId', as: 'reporter' });
 
+User.hasMany(UserBadge, { foreignKey: 'userId', as: 'badges', onDelete: 'CASCADE' });
+UserBadge.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
 // ─── Seed default roles ────────────────────────────────────
 async function seedRoles() {
   for (const name of Role.NAMES) {
@@ -68,4 +72,4 @@ async function seedRoles() {
   }
 }
 
-module.exports = { sequelize, User, Role, UserRole, RefreshToken, UserPreference, PasswordResetToken, EmailVerificationToken, Donation, Reservation, Notification, Conversation, Message, MessageReport, seedRoles };
+module.exports = { sequelize, User, Role, UserRole, RefreshToken, UserPreference, PasswordResetToken, EmailVerificationToken, Donation, Reservation, Notification, Conversation, Message, MessageReport, UserBadge, seedRoles };

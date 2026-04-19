@@ -8,6 +8,7 @@ const { sequelize, seedRoles } = require("./models");
 const { startReservationJob } = require("./jobs/reservation.job");
 const { init: initSocket } = require("./socket");
 const { startDonationExpiryJob } = require('./scripts/expireDonations');
+const { startMonthlyResetJob } = require('./scripts/resetMonthlyScores');
 
 const PORT = parseInt(process.env.PORT, 10) || 5000;
 
@@ -26,6 +27,7 @@ const start = async () => {
 
     startReservationJob();
     startDonationExpiryJob();
+    startMonthlyResetJob();
 
     // ─── Create HTTP server and attach Socket.io ───────────
     const httpServer = http.createServer(app);

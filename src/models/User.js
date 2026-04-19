@@ -89,6 +89,11 @@ const User = sequelize.define(
       allowNull: true,
       defaultValue: null,
     },
+    monthlyScore: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
     latitude:{
       type:DataTypes.DECIMAL(10,8),
       allowNull:true,

@@ -3,6 +3,8 @@
 const { Reservation, Donation, User } = require('../models');
 const notificationService = require('./notification.service');
 const chatService = require('./chat.service');
+const reputationService = require('./reputation.service');
+const badgeService = require('./badge.service');
 
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 
@@ -106,6 +108,9 @@ async function cancelReservation(reservationId, userId, reason) {
   // Release the donation back to available
   await reservation.donation.update({ status: 'available' });
 
+  // -10 pts for the party who cancelled
+  reputationService.decreaseReputation(userId, 10).catch(() => {});
+
   await notificationService.reservationCancelled({
     donorId: reservation.donation.donorId,
     beneficiaryId: reservation.beneficiaryId,
@@ -132,6 +137,10 @@ async function completeReservation(reservationId, donorId) {
   const now = new Date();
   await reservation.update({ status: 'completed', completedAt: now });
   await reservation.donation.update({ status: 'completed', completedAt: now });
+
+  // +5 pts for beneficiary who honored the pickup
+  reputationService.increaseReputation(reservation.beneficiaryId, 5).catch(() => {});
+  badgeService.checkAndAwardBadges(reservation.beneficiaryId, 'RESERVATION_COMPLETED').catch(() => {});
 
   await notificationService.reservationCompleted({
     donorId: reservation.donation.donorId,

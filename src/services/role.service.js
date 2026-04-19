@@ -3,6 +3,8 @@
 const { User, Role, Donation } = require('../models');
 const { Op } = require('sequelize');
 const tokenService = require('./token.service');
+const reputationService = require('./reputation.service');
+const badgeService = require('./badge.service');
 
 // Only these two roles are self-assignable by users
 const SELF_ASSIGNABLE_ROLES = ['DONATOR', 'BENEFICIARY'];
@@ -77,6 +79,10 @@ async function promoteToFoodSaver(targetUserId) {
 
   const role = await Role.findOne({ where: { name: 'FOOD_SAVER' } });
   await user.addRole(role);
+
+  // +15 pts for being promoted to Food Saver + badge
+  reputationService.increaseReputation(targetUserId, 15).catch(() => {});
+  badgeService.checkAndAwardBadges(targetUserId, 'FOOD_SAVER_PROMOTED').catch(() => {});
 
   return User.findByPk(targetUserId, { include: [ROLES_INCLUDE] });
 }

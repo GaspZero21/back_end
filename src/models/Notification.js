@@ -11,9 +11,10 @@ const NOTIFICATION_TYPES = [
   'RESERVATION_COMPLETED',   // both parties
   'DONATION_EXPIRED',        // donator receives this
   'NEW_MESSAGE',             // receiver of a chat message
-  'NEARBY_DONATION',      
-  'MATCHING_DONATION',    
+  'NEARBY_DONATION',
+  'MATCHING_DONATION',
   'URGENT_DONATION',
+  'BADGE_EARNED',
 ];
 
 const Notification = sequelize.define(

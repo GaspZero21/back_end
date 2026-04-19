@@ -17,14 +17,15 @@ function getRank(score) {
 async function increaseReputation(userId, points) {
   const user = await User.unscoped().findByPk(userId);
   if (!user) throw Object.assign(new Error('User not found'), { status: 404 });
-  await user.increment('reputationScore', { by: points });
+  await user.increment(['reputationScore', 'monthlyScore'], { by: points });
 }
 
 async function decreaseReputation(userId, points) {
   const user = await User.unscoped().findByPk(userId);
   if (!user) throw Object.assign(new Error('User not found'), { status: 404 });
   const newScore = Math.max(0, user.reputationScore - points);
-  await user.update({ reputationScore: newScore });
+  const newMonthly = Math.max(0, user.monthlyScore - points);
+  await user.update({ reputationScore: newScore, monthlyScore: newMonthly });
 }
 
 module.exports = { getRank, increaseReputation, decreaseReputation };

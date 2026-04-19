@@ -4,6 +4,8 @@ const { Donation, User } = require('../models');
 const { sequelize } = require('../models');
 const path = require('path');
 const { notifyNearbyAndMatchingUsers } = require('./smartNotification.service');
+const reputationService = require('./reputation.service');
+const badgeService = require('./badge.service');
 const DONOR_INCLUDE = {
     model: User,
     as: 'donor',
@@ -39,7 +41,19 @@ async function createDonation(donorId, data, file) {
         photoUrl,
     });
     notifyNearbyAndMatchingUsers(donation).catch((err) => {
-        console.error('Error in smart notification:', err);});
+        console.error('Error in smart notification:', err);
+    });
+
+    // +10 pts for publishing a donation (max 5/day)
+    const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+    const donationsToday = await Donation.count({
+        where: { donorId, createdAt: { [require('sequelize').Op.gte]: todayStart } },
+    });
+    if (donationsToday <= 5) {
+        reputationService.increaseReputation(donorId, 10).catch(() => {});
+        badgeService.checkAndAwardBadges(donorId, 'DONATION_CREATED').catch(() => {});
+    }
+
     return Donation.findByPk(donation.id, { include: [DONOR_INCLUDE] });
 }
 
@@ -191,6 +205,10 @@ async function completeDonation(id, donorId) {
     if (donation.status !== 'reserved') throw Object.assign(new Error('You can only complete reserved donations'), { status: 400 });
 
     await donation.update({ status: 'completed', completedAt: new Date() });
+
+    // +5 pts for donor when donation is picked up
+    reputationService.increaseReputation(donorId, 5).catch(() => {});
+
     return { message: 'Donation completed successfully' };
 }
 

@@ -4,6 +4,7 @@ const cron = require('node-cron');
 const { Op } = require('sequelize');
 const { Reservation, Donation } = require('../models');
 const notificationService = require('../services/notification.service');
+const reputationService = require('../services/reputation.service');
 
 /**
  * Expire all PENDING reservations whose 2h confirmation window has passed.
@@ -32,6 +33,9 @@ async function expireReservations() {
         reservationId: reservation.id,
         donationId: reservation.donationId,
       });
+
+      // -15 pts for beneficiary no-show
+      reputationService.decreaseReputation(reservation.beneficiaryId, 15).catch(() => {});
 
       console.log(`[Job] Reservation ${reservation.id} expired — donation ${reservation.donationId} back to available`);
     } catch (err) {

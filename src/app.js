@@ -15,6 +15,7 @@ const donationRoutes = require('./routes/donation.routes');
 const reservationRoutes = require('./routes/reservation.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const chatRoutes = require('./routes/chat.routes');
+const leaderboardRoutes = require('./routes/leaderboard.routes');
 const { notFound, errorHandler } = require('./middlewares/error.middleware');
 
 const app = express();
@@ -49,6 +50,7 @@ app.use('/api/v1/donations', donationRoutes);
 app.use('/api/v1/reservations', reservationRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/chat', chatRoutes);
+app.use('/api/v1/leaderboard', leaderboardRoutes);
 
 // ─── Cron Jobs ─────────────────────────────────────────────
 require('./scripts/expireDonations');
