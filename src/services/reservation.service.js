@@ -16,7 +16,7 @@ const INCLUDE_FULL = [
 /**
  * Beneficiary requests a reservation on an available donation.
  */
-async function requestReservation(beneficiaryId, donationId) {
+async function requestReservation(beneficiaryId, donationId, requestedQuantity) {
   const donation = await Donation.findByPk(donationId);
   if (!donation) throw Object.assign(new Error('Donation not found'), { status: 404 });
   if (donation.status !== 'available') {
@@ -26,6 +26,12 @@ async function requestReservation(beneficiaryId, donationId) {
     throw Object.assign(new Error('You cannot reserve your own donation'), { status: 400 });
   }
 
+  const qty = parseFloat(requestedQuantity) || 1;
+  if (qty <= 0) throw Object.assign(new Error('Requested quantity must be greater than 0'), { status: 400 });
+  if (qty > parseFloat(donation.remainingQuantity)) {
+    throw Object.assign(new Error('Requested quantity exceeds available amount'), { status: 409 });
+  }
+
   // Prevent duplicate pending reservation from same beneficiary
   const existing = await Reservation.findOne({
     where: { donationId, beneficiaryId, status: 'pending' },
@@ -33,10 +39,14 @@ async function requestReservation(beneficiaryId, donationId) {
   if (existing) throw Object.assign(new Error('You already have a pending reservation for this donation'), { status: 409 });
 
   const expiresAt = new Date(Date.now() + TWO_HOURS_MS);
-  const reservation = await Reservation.create({ donationId, beneficiaryId, expiresAt });
+  const reservation = await Reservation.create({ donationId, beneficiaryId, expiresAt, requestedQuantity: qty });
 
-  // Lock the donation
-  await donation.update({ status: 'reserved' });
+  // Decrement remaining quantity; lock donation if fully taken
+  const newRemaining = parseFloat(donation.remainingQuantity) - qty;
+  await donation.update({
+    remainingQuantity: newRemaining,
+    status: newRemaining <= 0 ? 'reserved' : 'available',
+  });
 
   // Notify the donor
   const beneficiary = await User.findByPk(beneficiaryId, { attributes: ['name'] });
@@ -105,8 +115,12 @@ async function cancelReservation(reservationId, userId, reason) {
     cancellationReason: reason || null,
   });
 
-  // Release the donation back to available
-  await reservation.donation.update({ status: 'available' });
+  // Restore quantity; reopen donation if it was fully reserved
+  await reservation.donation.increment('remainingQuantity', { by: parseFloat(reservation.requestedQuantity) });
+  await reservation.donation.reload();
+  if (reservation.donation.status === 'reserved') {
+    await reservation.donation.update({ status: 'available' });
+  }
 
   // -10 pts for the party who cancelled
   reputationService.decreaseReputation(userId, 10).catch(() => {});
@@ -136,7 +150,18 @@ async function completeReservation(reservationId, donorId) {
 
   const now = new Date();
   await reservation.update({ status: 'completed', completedAt: now });
-  await reservation.donation.update({ status: 'completed', completedAt: now });
+
+  // Complete the donation only when fully reserved and no active reservations remain
+  await reservation.donation.reload();
+  if (parseFloat(reservation.donation.remainingQuantity) <= 0) {
+    const { Op } = require('sequelize');
+    const activeCount = await Reservation.count({
+      where: { donationId: reservation.donationId, status: { [Op.in]: ['pending', 'confirmed'] } },
+    });
+    if (activeCount === 0) {
+      await reservation.donation.update({ status: 'completed', completedAt: now });
+    }
+  }
 
   // +5 pts for beneficiary who honored the pickup
   reputationService.increaseReputation(reservation.beneficiaryId, 5).catch(() => {});

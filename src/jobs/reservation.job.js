@@ -24,7 +24,13 @@ async function expireReservations() {
   for (const reservation of expired) {
     try {
       await reservation.update({ status: 'expired' });
-      await reservation.donation.update({ status: 'available' });
+
+      // Restore quantity; reopen donation if it was fully reserved
+      await reservation.donation.increment('remainingQuantity', { by: parseFloat(reservation.requestedQuantity || 1) });
+      await reservation.donation.reload();
+      if (reservation.donation.status === 'reserved') {
+        await reservation.donation.update({ status: 'available' });
+      }
 
       await notificationService.reservationExpired({
         donorId: reservation.donation.donorId,

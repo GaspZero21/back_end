@@ -46,6 +46,11 @@ const Reservation = sequelize.define(
       type: DataTypes.DATE,
       allowNull: true,
     },
+    requestedQuantity: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+      defaultValue: 1.00,
+    },
   },
   {
     tableName: 'reservations',

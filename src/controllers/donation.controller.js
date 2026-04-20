@@ -82,6 +82,13 @@ const completeDonation = async(req,res,next)=>{
     }
 };
 
+const getDonationReservations = async (req, res, next) => {
+    try {
+        const reservations = await donationService.getDonationReservations(req.params.id, req.user.sub);
+        return res.status(200).json({ success: true, data: { reservations } });
+    } catch (err) { next(err); }
+};
+
 module.exports ={
     createDonation,
     getAllDonations,
@@ -90,5 +97,6 @@ module.exports ={
     getMyDonations,
     updateDonation,
     cancelDonation,
-    completeDonation
+    completeDonation,
+    getDonationReservations,
 };

@@ -4,7 +4,7 @@ const reservationService = require('../services/reservation.service');
 
 const create = async (req, res, next) => {
   try {
-    const reservation = await reservationService.requestReservation(req.user.sub, req.body.donationId);
+    const reservation = await reservationService.requestReservation(req.user.sub, req.body.donationId, req.body.requestedQuantity);
     return res.status(201).json({ success: true, message: 'Reservation requested', data: { reservation } });
   } catch (err) { next(err); }
 };

@@ -26,12 +26,16 @@ async function createDonation(donorId, data, file) {
         throw Object.assign(new Error('photo is required'), { status: 400 });
     }
     const photoUrl = file.path;
+    const totalQty = parseFloat(data.totalQuantity) || 1;
     const donation = await Donation.create({
         donorId,
         title: data.title,
         description: data.description,
         category: data.category,
-        quantity: data.quantity,
+        quantity: data.quantity || `${totalQty} ${data.quantityUnit || 'units'}`,
+        totalQuantity: totalQty,
+        quantityUnit: data.quantityUnit || 'units',
+        remainingQuantity: totalQty,
         isUrgent: data.isUrgent,
         expiresAt: data.expiresAt,
         pickupAddress: data.pickupAddress,
@@ -219,4 +223,18 @@ async function setDonationVisibility(id, isHidden) {
     return Donation.findByPk(id, { include: [DONOR_INCLUDE] });
 }
 
-module.exports = { createDonation, getAllDonations, getAllDonationsWithStatus, getDonationById, getMyDonations, updateDonation, cancelDonation, completeDonation, setDonationVisibility };
+async function getDonationReservations(donationId, donorId) {
+    const { Reservation, User } = require('../models');
+    const donation = await Donation.findByPk(donationId);
+    if (!donation) throw Object.assign(new Error('Donation not found'), { status: 404 });
+    if (donation.donorId !== donorId) throw Object.assign(new Error('Forbidden'), { status: 403 });
+
+    const reservations = await Reservation.findAll({
+        where: { donationId },
+        include: [{ model: User, as: 'beneficiary', attributes: ['id', 'name', 'email', 'avatar'] }],
+        order: [['createdAt', 'DESC']],
+    });
+    return reservations;
+}
+
+module.exports = { createDonation, getAllDonations, getAllDonationsWithStatus, getDonationById, getMyDonations, updateDonation, cancelDonation, completeDonation, setDonationVisibility, getDonationReservations };

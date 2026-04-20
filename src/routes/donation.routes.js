@@ -265,4 +265,27 @@ router.patch('/:id/cancel', authenticateToken, authorizeRoles('DONATOR', 'ADMIN'
  */
 router.patch('/:id/complete', authenticateToken, authorizeRoles('DONATOR', 'ADMIN'), donationController.completeDonation);
 
+/**
+ * @swagger
+ * /api/v1/donations/{id}/reservations:
+ *   get:
+ *     summary: List all reservations for a donation (donor only)
+ *     tags: [Donations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     responses:
+ *       200:
+ *         description: List of reservations with requestedQuantity per beneficiary
+ *       403:
+ *         description: Not your donation
+ *       404:
+ *         description: Donation not found
+ */
+router.get('/:id/reservations', authenticateToken, donationController.getDonationReservations);
+
 module.exports = router;
