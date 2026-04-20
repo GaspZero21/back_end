@@ -16,9 +16,9 @@ const sequelize = new Sequelize(
     },
     pool: {
       max: 10,
-      min: 1,
+      min: 0,
       acquire: 60000,
-      idle: 30000,
+      idle: 10000,
       evict: 1000,
     },
     define: {

@@ -42,6 +42,11 @@ const start = async () => {
     startDonationExpiryJob();
     startMonthlyResetJob();
 
+    // Keepalive ping every 4 min to prevent Railway MySQL from sleeping
+    setInterval(async () => {
+      try { await sequelize.authenticate(); } catch { /* will reconnect on next query */ }
+    }, 4 * 60 * 1000);
+
     // ─── Create HTTP server and attach Socket.io ───────────
     const httpServer = http.createServer(app);
     initSocket(httpServer);
