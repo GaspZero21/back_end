@@ -139,6 +139,7 @@ async function getAllDonationsWithStatus(filters = {}) {
     if (filters.category) where.category = filters.category;
     if (filters.pickupType) where.pickupType = filters.pickupType;
     if (filters.isUrgent !== undefined) where.isUrgent = filters.isUrgent === 'true' || filters.isUrgent === true;
+    if (filters.isHidden !== undefined) where.isHidden = filters.isHidden === 'true' || filters.isHidden === true;
 
     const p = parseInt(filters.page, 10) || 1;
     const l = parseInt(filters.limit, 10) || 20;

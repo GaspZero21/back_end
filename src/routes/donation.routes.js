@@ -102,6 +102,10 @@ router.get('/', validateListDonations, donationController.getAllDonations);
  *         name: isUrgent
  *         schema: { type: boolean }
  *       - in: query
+ *         name: isHidden
+ *         schema: { type: boolean }
+ *         description: Filter by visibility (true = hidden only, false = visible only, omit = all)
+ *       - in: query
  *         name: page
  *         schema: { type: integer, default: 1 }
  *       - in: query
