@@ -3,6 +3,8 @@
 const { Op, literal } = require('sequelize');
 const { User, Role } = require('../models');
 
+const { sequelize } = require('../models');
+
 const BASE_ATTRIBUTES = ['id', 'name', 'avatar', 'city', 'reputationScore', 'monthlyScore', 'isFoodSaver'];
 
 async function getLeaderboard({ type, city, limit = 10 } = {}) {
@@ -26,7 +28,13 @@ async function getLeaderboard({ type, city, limit = 10 } = {}) {
 
   const users = await User.findAll({
     where,
-    attributes: BASE_ATTRIBUTES,
+    attributes: [
+      ...BASE_ATTRIBUTES,
+      [
+        literal(`(SELECT COUNT(*) FROM donations WHERE donations.donorId = User.id AND donations.status = 'completed')`),
+        'donationCount',
+      ],
+    ],
     order: [['monthlyScore', 'DESC']],
     limit: l,
   });

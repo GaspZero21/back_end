@@ -35,6 +35,38 @@ const router = Router();
  *     responses:
  *       200:
  *         description: Ranked list of users
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       rank:
+ *                         type: integer
+ *                       id:
+ *                         type: string
+ *                         format: uuid
+ *                       name:
+ *                         type: string
+ *                       avatar:
+ *                         type: string
+ *                       city:
+ *                         type: string
+ *                       reputationScore:
+ *                         type: number
+ *                       monthlyScore:
+ *                         type: number
+ *                       isFoodSaver:
+ *                         type: boolean
+ *                       donationCount:
+ *                         type: integer
+ *                         description: Number of completed donations made by this user
  */
 router.get('/', leaderboardController.getLeaderboard);
 
