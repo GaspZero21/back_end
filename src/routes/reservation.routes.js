@@ -227,6 +227,6 @@ router.patch('/:id/complete', authorizeRoles('DONATOR', 'ADMIN'), reservationCon
  *       403:
  *         description: Forbidden — ADMIN role required
  */
-router.get('/admin/all', authorizeRoles('ADMIN'), reservationController.adminList);
+router.get('/admin/all', authenticateToken, authorizeRoles('ADMIN'), reservationController.adminList);
 
 module.exports = router;
