@@ -19,7 +19,7 @@ const createRules = [
     .notEmpty().withMessage('donationId is required')
     .isUUID().withMessage('donationId must be a valid UUID'),
   body('requestedQuantity')
-    .notEmpty().withMessage('requestedQuantity is required')
+    .optional()
     .isFloat({ min: 0.01 }).withMessage('requestedQuantity must be a positive number')
     .toFloat(),
 ];
