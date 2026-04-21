@@ -222,6 +222,38 @@ async function getReservation(reservationId, userId) {
 }
 
 /**
+ * Beneficiary updates requestedQuantity of a pending reservation.
+ */
+async function updateReservation(reservationId, beneficiaryId, requestedQuantity) {
+  const reservation = await Reservation.findByPk(reservationId, { include: INCLUDE_FULL });
+  if (!reservation) throw Object.assign(new Error('Reservation not found'), { status: 404 });
+  if (reservation.beneficiaryId !== beneficiaryId) throw Object.assign(new Error('Forbidden'), { status: 403 });
+  if (reservation.status !== 'pending') {
+    throw Object.assign(new Error('Only pending reservations can be updated'), { status: 409 });
+  }
+
+  const newQty = parseFloat(requestedQuantity);
+  if (!newQty || newQty <= 0) throw Object.assign(new Error('Requested quantity must be greater than 0'), { status: 400 });
+
+  const donation = reservation.donation;
+  const oldQty = parseFloat(reservation.requestedQuantity);
+  const diff = newQty - oldQty;
+
+  if (diff > parseFloat(donation.remainingQuantity)) {
+    throw Object.assign(new Error('Requested quantity exceeds available amount'), { status: 409 });
+  }
+
+  await reservation.update({ requestedQuantity: newQty });
+  const newRemaining = parseFloat(donation.remainingQuantity) - diff;
+  await donation.update({
+    remainingQuantity: newRemaining,
+    status: newRemaining <= 0 ? 'reserved' : 'available',
+  });
+
+  return Reservation.findByPk(reservationId, { include: INCLUDE_FULL });
+}
+
+/**
  * Admin: list all reservations with optional status filter and pagination.
  */
 async function getAllReservations({ status, page = 1, limit = 20 } = {}) {
@@ -252,6 +284,7 @@ module.exports = {
   confirmReservation,
   cancelReservation,
   completeReservation,
+  updateReservation,
   getMyReservations,
   getReservation,
   getAllReservations,

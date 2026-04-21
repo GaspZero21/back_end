@@ -124,6 +124,42 @@ router.get('/:id', reservationController.getOne);
 
 /**
  * @swagger
+ * /api/v1/reservations/{id}:
+ *   patch:
+ *     summary: Update requestedQuantity of a pending reservation (beneficiary only)
+ *     tags: [Reservations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [requestedQuantity]
+ *             properties:
+ *               requestedQuantity:
+ *                 type: number
+ *                 minimum: 0.01
+ *     responses:
+ *       200:
+ *         description: Reservation updated
+ *       403:
+ *         description: Forbidden — must be the beneficiary
+ *       409:
+ *         description: Reservation is not pending or quantity exceeds available
+ *       404:
+ *         description: Reservation not found
+ */
+router.patch('/:id', reservationController.update);
+
+/**
+ * @swagger
  * /api/v1/reservations/{id}/confirm:
  *   patch:
  *     summary: Confirm a pending reservation (DONATOR only, within 2h window)

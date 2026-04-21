@@ -45,6 +45,13 @@ const complete = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+const update = async (req, res, next) => {
+  try {
+    const reservation = await reservationService.updateReservation(req.params.id, req.user.sub, req.body.requestedQuantity);
+    return res.status(200).json({ success: true, message: 'Reservation updated', data: { reservation } });
+  } catch (err) { next(err); }
+};
+
 const adminList = async (req, res, next) => {
   try {
     const { status, page, limit } = req.query;
@@ -53,4 +60,4 @@ const adminList = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { create, list, getOne, confirm, cancel, complete, adminList };
+module.exports = { create, list, getOne, confirm, cancel, complete, update, adminList };
