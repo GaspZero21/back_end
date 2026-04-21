@@ -16,7 +16,7 @@ const authorizeRoles = (...roles) => {
     }
 
     const userRoles = req.user.roles || [];
-    if (!roles.some((r) => userRoles.includes(r))) {
+    if (!userRoles.includes('SUPER_ADMIN') && !roles.some((r) => userRoles.includes(r))) {
       return res.status(403).json({
         success: false,
         message: `Access denied. Required roles: ${roles.join(', ')}`,
